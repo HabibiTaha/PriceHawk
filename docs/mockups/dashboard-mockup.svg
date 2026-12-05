@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760" font-family="Inter, Segoe UI, Arial, sans-serif">
+  <rect width="1200" height="760" fill="#0f172a"/>
+  <!-- Top Header -->
+  <rect x="24" y="20" width="1152" height="64" rx="12" fill="#1e293b" stroke="#334155"/>
+  <text x="48" y="59" fill="#f8fafc" font-size="22" font-weight="700">PriceHawk</text>
+  <text x="172" y="58" fill="#94a3b8" font-size="13">Multi-Source Price &amp; Inventory Monitor</text>
+  <rect x="780" y="34" width="180" height="36" rx="8" fill="#064e3b" stroke="#10b981"/>
+  <circle cx="800" cy="52" r="5" fill="#10b981"/>
+  <text x="814" y="57" fill="#a7f3d0" font-size="12" font-weight="600">Worker: Healthy (1m cron)</text>
+  <rect x="974" y="34" width="102" height="36" rx="8" fill="#334155"/>
+  <text x="992" y="57" fill="#e2e8f0" font-size="12" font-weight="600">Check Now</text>
+  <rect x="1086" y="34" width="76" height="36" rx="8" fill="#3b82f6"/>
+  <text x="1098" y="57" fill="#ffffff" font-size="12" font-weight="700">+ Watch</text>
+
+  <!-- Summary KPI Row -->
+  <rect x="24" y="100" width="276" height="82" rx="10" fill="#1e293b" stroke="#334155"/>
+  <text x="42" y="128" fill="#94a3b8" font-size="12">ACTIVE WATCHES</text>
+  <text x="42" y="162" fill="#f8fafc" font-size="28" font-weight="700">4 / 5</text>
+
+  <rect x="316" y="100" width="276" height="82" rx="10" fill="#1e293b" stroke="#334155"/>
+  <text x="334" y="128" fill="#94a3b8" font-size="12">ALERTS DISPATCHED (24H)</text>
+  <text x="334" y="162" fill="#38bdf8" font-size="28" font-weight="700">3 SENT</text>
+
+  <rect x="608" y="100" width="276" height="82" rx="10" fill="#1e293b" stroke="#334155"/>
+  <text x="626" y="128" fill="#94a3b8" font-size="12">COOLDOWN SUPPRESSED</text>
+  <text x="626" y="162" fill="#fbbf24" font-size="28" font-weight="700">2 BLOCKED</text>
+
+  <rect x="900" y="100" width="276" height="82" rx="10" fill="#1e293b" stroke="#334155"/>
+  <text x="918" y="128" fill="#94a3b8" font-size="12">HTTP 429 / RETRIES</text>
+  <text x="918" y="162" fill="#10b981" font-size="28" font-weight="700">0 ERRORS</text>
+
+  <!-- Left Column: Tracked Watches -->
+  <rect x="24" y="198" width="520" height="350" rx="12" fill="#1e293b" stroke="#334155"/>
+  <text x="44" y="230" fill="#f8fafc" font-size="16" font-weight="700">Tracked Product Watches</text>
+
+  <rect x="40" y="246" width="488" height="88" rx="8" fill="#0f172a" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="56" y="272" fill="#f8fafc" font-size="14" font-weight="700">NVIDIA RTX 4070 Super 12GB</text>
+  <text x="56" y="293" fill="#94a3b8" font-size="12">Target &lt;= $549.99 | Exclude: Refurbished | In Stock</text>
+  <text x="56" y="317" fill="#10b981" font-size="13" font-weight="700">$529.99 (In Stock)</text>
+  <rect x="432" y="260" width="80" height="24" rx="12" fill="#064e3b"/>
+  <text x="448" y="276" fill="#34d399" font-size="11" font-weight="700">ACTIVE</text>
+
+  <rect x="40" y="346" width="488" height="88" rx="8" fill="#0f172a" stroke="#334155"/>
+  <text x="56" y="372" fill="#f8fafc" font-size="14" font-weight="700">Keychron Q1 Pro Mechanical Keyboard</text>
+  <text x="56" y="393" fill="#94a3b8" font-size="12">Drop &gt;= 15% | Exclude: Open Box | Cooldown: 30m</text>
+  <text x="56" y="417" fill="#e2e8f0" font-size="13" font-weight="700">$199.00 (Out of Stock)</text>
+  <rect x="432" y="360" width="80" height="24" rx="12" fill="#064e3b"/>
+  <text x="448" y="376" fill="#34d399" font-size="11" font-weight="700">ACTIVE</text>
+
+  <rect x="40" y="446" width="488" height="88" rx="8" fill="#0f172a" stroke="#334155"/>
+  <text x="56" y="472" fill="#f8fafc" font-size="14" font-weight="700">Samsung 990 PRO 2TB NVMe SSD</text>
+  <text x="56" y="493" fill="#94a3b8" font-size="12">Target &lt;= $139.99 | Exclude: Used, Refurbished</text>
+  <text x="56" y="517" fill="#94a3b8" font-size="13" font-weight="700">$159.99 (Paused)</text>
+  <rect x="432" y="460" width="80" height="24" rx="12" fill="#334155"/>
+  <text x="448" y="476" fill="#cbd5e1" font-size="11" font-weight="700">PAUSED</text>
+
+  <!-- Right Column: Chart.js Price History -->
+  <rect x="560" y="198" width="616" height="350" rx="12" fill="#1e293b" stroke="#334155"/>
+  <text x="582" y="230" fill="#f8fafc" font-size="16" font-weight="700">Price History — NVIDIA RTX 4070 Super 12GB</text>
+  <text x="582" y="250" fill="#94a3b8" font-size="12">Baseline: $599.99 • Target Ceiling: $549.99 (dashed)</text>
+  <!-- Plot Area -->
+  <rect x="586" y="268" width="564" height="246" rx="8" fill="#0f172a" stroke="#334155"/>
+  <!-- Target Threshold Dashed Line -->
+  <line x1="600" y1="395" x2="1134" y2="395" stroke="#ef4444" stroke-width="2" stroke-dasharray="6,6"/>
+  <text x="1026" y="388" fill="#fca5a5" font-size="11">Target $549.99</text>
+  <!-- Price Polyline -->
+  <polyline points="610,310 690,315 770,335 850,320 930,360 1010,415 1110,425" fill="none" stroke="#38bdf8" stroke-width="3"/>
+  <circle cx="610" cy="310" r="4" fill="#38bdf8"/>
+  <circle cx="770" cy="335" r="4" fill="#38bdf8"/>
+  <circle cx="930" cy="360" r="4" fill="#38bdf8"/>
+  <circle cx="1010" cy="415" r="5" fill="#10b981"/>
+  <circle cx="1110" cy="425" r="5" fill="#10b981"/>
+
+  <!-- Bottom Row: Discord Alert Logs & Demo Simulator -->
+  <rect x="24" y="564" width="690" height="176" rx="12" fill="#1e293b" stroke="#334155"/>
+  <text x="44" y="594" fill="#f8fafc" font-size="15" font-weight="700">Discord Alert Logs</text>
+  <rect x="572" y="574" width="124" height="28" rx="6" fill="#5865F2"/>
+  <text x="586" y="592" fill="#ffffff" font-size="11" font-weight="700">Test Webhook</text>
+  <text x="44" y="626" fill="#34d399" font-size="12" font-weight="700">[SENT]</text>
+  <text x="104" y="626" fill="#e2e8f0" font-size="12">RTX 4070 Super dropped to $529.99 (-11.7%) -&gt; Discord Embed</text>
+  <text x="44" y="656" fill="#fbbf24" font-size="12" font-weight="700">[COOLDOWN]</text>
+  <text x="136" y="656" fill="#94a3b8" font-size="12">Suppressed duplicate alert within 30m window</text>
+  <text x="44" y="686" fill="#94a3b8" font-size="12" font-weight="700">[BLOCKED]</text>
+  <text x="128" y="686" fill="#94a3b8" font-size="12">Rule Engine rejected: title matched negative keyword "Refurbished"</text>
+
+  <rect x="730" y="564" width="446" height="176" rx="12" fill="#1e293b" stroke="#334155"/>
+  <text x="750" y="594" fill="#f8fafc" font-size="15" font-weight="700">Live Demo Simulator (Mock Store)</text>
+  <rect x="750" y="614" width="194" height="38" rx="8" fill="#10b981"/>
+  <text x="768" y="638" fill="#022c22" font-size="12" font-weight="700">Trigger Genuine Drop</text>
+  <rect x="960" y="614" width="196" height="38" rx="8" fill="#f59e0b"/>
+  <text x="974" y="638" fill="#451a03" font-size="12" font-weight="700">Inject "Refurbished" Trap</text>
+  <rect x="750" y="666" width="194" height="38" rx="8" fill="#6366f1"/>
+  <text x="782" y="690" fill="#ffffff" font-size="12" font-weight="700">Toggle Restock State</text>
+  <rect x="960" y="666" width="196" height="38" rx="8" fill="#334155"/>
+  <text x="998" y="690" fill="#e2e8f0" font-size="12" font-weight="700">Reset Mock Prices</text>
+</svg>

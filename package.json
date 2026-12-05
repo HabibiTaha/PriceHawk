@@ -1,0 +1,28 @@
+{
+  "name": "pricehawk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PriceHawk: Automated Multi-Source Price & Inventory Monitoring System (CPSC 3720)",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c cyan,magenta \"npm --workspace=backend run dev\" \"npm --workspace=frontend run dev\"",
+    "start": "npm --workspace=backend start",
+    "seed": "npm --workspace=backend run seed",
+    "prisma:push": "npm --workspace=backend run prisma:push",
+    "test": "npm --workspace=backend test",
+    "test:coverage": "npm --workspace=backend run test:coverage",
+    "lint": "eslint backend/src backend/tests frontend/src",
+    "build": "npm --workspace=frontend run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.18.0",
+    "concurrently": "^9.1.2",
+    "eslint": "^9.18.0",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "globals": "^15.15.0"
+  }
+}
