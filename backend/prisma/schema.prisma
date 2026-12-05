@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Watch {
+  id                  Int             @id @default(autoincrement())
+  url                 String
+  domain              String
+  productName         String
+  status              String          @default("ACTIVE") // ACTIVE | PAUSED | ERROR
+  baselinePrice       Float
+  currentPrice        Float?
+  inStock             Boolean         @default(false)
+  seller              String?
+  selectorConfig      String?         // Optional JSON: { titleSelector, priceSelector, stockSelector, sellerSelector }
+  lastCheckedAt       DateTime?
+  lastError           String?
+  consecutiveFailures Int             @default(0)
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  rule                Rule?
+  snapshots           PriceSnapshot[]
+  alertLogs           AlertLog[]
+}
+
+model Rule {
+  id                Int      @id @default(autoincrement())
+  watchId           Int      @unique
+  watch             Watch    @relation(fields: [watchId], references: [id], onDelete: Cascade)
+  targetPrice       Float?
+  minDropPercent    Float?
+  negativeKeywords  String   @default("[]") // JSON string array, e.g. ["Refurbished", "Open Box"]
+  requireInStock    Boolean  @default(true)
+  cooldownMinutes   Int      @default(30)
+  discordWebhookUrl String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model PriceSnapshot {
+  id         Int      @id @default(autoincrement())
+  watchId    Int
+  watch      Watch    @relation(fields: [watchId], references: [id], onDelete: Cascade)
+  title      String
+  price      Float
+  inStock    Boolean
+  seller     String?
+  capturedAt DateTime @default(now())
+
+  @@index([watchId, capturedAt])
+}
+
+model AlertLog {
+  id             Int      @id @default(autoincrement())
+  watchId        Int
+  watch          Watch    @relation(fields: [watchId], references: [id], onDelete: Cascade)
+  channel        String   @default("DISCORD")
+  status         String   // SENT | FAILED | SKIPPED_COOLDOWN | DRY_RUN
+  message        String
+  triggeredPrice Float?
+  dropPercent    Float?
+  errorDetail    String?
+  sentAt         DateTime @default(now())
+
+  @@index([watchId, status, sentAt])
+}
