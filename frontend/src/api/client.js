@@ -1,0 +1,53 @@
+async function request(path, options = {}) {
+  const response = await fetch(path, {
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    ...options
+  });
+
+  if (response.status === 204) {
+    return null;
+  }
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || `Request failed (${response.status})`);
+  }
+  return data;
+}
+
+export const api = {
+  getWatches: () => request('/api/watches'),
+  getWatch: (id) => request(`/api/watches/${id}`),
+  createWatch: (payload) =>
+    request('/api/watches', { method: 'POST', body: JSON.stringify(payload) }),
+  updateWatch: (id, payload) =>
+    request(`/api/watches/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  toggleWatchStatus: (id, status) =>
+    request(`/api/watches/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status })
+    }),
+  checkWatchNow: (id) =>
+    request(`/api/watches/${id}/check`, { method: 'POST' }),
+  deleteWatch: (id) =>
+    request(`/api/watches/${id}`, { method: 'DELETE' }),
+
+  getAlerts: () => request('/api/alerts'),
+  testDiscordWebhook: (watchId, webhookUrl) =>
+    request('/api/alerts/test', {
+      method: 'POST',
+      body: JSON.stringify({ watchId, webhookUrl })
+    }),
+
+  getWorkerHealth: () => request('/api/worker/health'),
+  runWorkerCycle: () => request('/api/worker/run', { method: 'POST' }),
+
+  getMockProducts: () => request('/mock-store/api/products'),
+  updateMockProduct: (slug, payload) =>
+    request(`/mock-store/api/products/${slug}`, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
+  resetMockStore: () =>
+    request('/mock-store/api/reset', { method: 'POST' })
+};
