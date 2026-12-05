@@ -1,120 +1,120 @@
-import { Edit3, Pause, Play, RefreshCw, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Search } from 'lucide-react';
 
-function getStatusBadge(status) {
-  if (status === 'ACTIVE') return 'badge badge-active';
-  if (status === 'PAUSED') return 'badge badge-paused';
-  return 'badge badge-error';
+function getDelta(baseline, current) {
+  if (!baseline || current == null || baseline <= 0) return null;
+  const pct = ((current - baseline) / baseline) * 100;
+  return Number(pct.toFixed(1));
 }
 
-export function WatchList({
-  watches,
-  selectedId,
-  busyWatchId,
-  onSelect,
-  onEdit,
-  onToggleStatus,
-  onCheckNow,
-  onDelete
-}) {
+export function WatchList({ watches, selectedId, onSelect }) {
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+
+  const filtered = useMemo(() => {
+    return watches.filter((w) => {
+      if (statusFilter !== 'ALL' && w.status !== statusFilter) return false;
+      if (!query.trim()) return true;
+      const q = query.toLowerCase();
+      return (
+        w.productName.toLowerCase().includes(q) ||
+        w.domain.toLowerCase().includes(q) ||
+        w.url.toLowerCase().includes(q)
+      );
+    });
+  }, [watches, statusFilter, query]);
+
   return (
-    <section className="panel">
-      <div className="panel-header">
-        <h2 className="panel-title">Tracked Product Watches</h2>
-        <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-          Click a card to inspect price history
-        </span>
+    <div className="card watch-pane">
+      <div className="watch-toolbar">
+        <div className="search-input-wrap">
+          <Search size={14} className="search-icon" />
+          <input
+            type="text"
+            className="search-input"
+            placeholder="Filter watches by product or domain..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+
+        <div className="filter-tabs" role="tablist" aria-label="Watch status filter">
+          {['ALL', 'ACTIVE', 'PAUSED'].map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              aria-selected={statusFilter === tab}
+              className={`filter-tab ${statusFilter === tab ? 'active' : ''}`}
+              onClick={() => setStatusFilter(tab)}
+            >
+              {tab === 'ALL' ? `All (${watches.length})` : tab}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {watches.length === 0 ? (
-        <p style={{ color: 'var(--text-muted)', margin: 0 }}>
-          No watches yet. Click <strong>Add Watch</strong> to monitor a product URL.
-        </p>
-      ) : (
-        <div className="watch-list">
-          {watches.map((watch) => {
-            const rule = watch.rule || {};
-            const keywords = rule.negativeKeywordsList || [];
+      <div className="watch-rows">
+        {filtered.length === 0 ? (
+          <div style={{ padding: '24px 16px', color: 'var(--ink-muted)', fontSize: '0.84rem' }}>
+            No matching watches found.
+          </div>
+        ) : (
+          filtered.map((watch) => {
+            const current = watch.currentPrice ?? watch.baselinePrice;
+            const delta = getDelta(watch.baselinePrice, current);
             const isSelected = watch.id === selectedId;
-            const isBusy = busyWatchId === watch.id;
 
             return (
               <div
                 key={watch.id}
-                className={`watch-card ${isSelected ? 'selected' : ''}`}
+                className={`watch-row ${isSelected ? 'selected' : ''}`}
                 onClick={() => onSelect(watch.id)}
               >
-                <div className="watch-top">
-                  <div>
-                    <h3 className="watch-name">{watch.productName}</h3>
-                    <a
-                      href={watch.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="watch-url"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      {watch.url}
-                    </a>
-                  </div>
-                  <span className={getStatusBadge(watch.status)}>{watch.status}</span>
+                <div className="watch-row-top">
+                  <span className="watch-row-title">{watch.productName}</span>
+                  <span className="watch-row-price">${Number(current).toFixed(2)}</span>
                 </div>
 
-                <div className="watch-meta">
-                  <span className="price-highlight">
-                    ${Number(watch.currentPrice ?? watch.baselinePrice).toFixed(2)}
+                <div className="watch-row-sub">
+                  <span className="mono">{watch.domain}</span>
+                  <span>
+                    {delta !== null && delta < 0 ? (
+                      <span style={{ color: 'var(--green)', fontWeight: 600 }} className="mono">
+                        {delta}%
+                      </span>
+                    ) : (
+                      <span className="mono">Base ${Number(watch.baselinePrice).toFixed(2)}</span>
+                    )}
                   </span>
-                  <span>Baseline: ${Number(watch.baselinePrice).toFixed(2)}</span>
-                  <span>• {watch.inStock ? 'In Stock' : 'Out of Stock'}</span>
-                  {rule.targetPrice != null && (
-                    <span>• Target ≤ ${Number(rule.targetPrice).toFixed(2)}</span>
-                  )}
-                  {rule.minDropPercent != null && <span>• Drop ≥ {rule.minDropPercent}%</span>}
-                  {keywords.length > 0 && <span>• Exclude: {keywords.join(', ')}</span>}
                 </div>
 
-                {watch.lastError && (
-                  <p style={{ color: '#fca5a5', fontSize: '0.76rem', margin: '6px 0 0' }}>
-                    Last error: {watch.lastError}
-                  </p>
-                )}
-
-                <div className="watch-actions" onClick={(e) => e.stopPropagation()}>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-primary"
-                    disabled={isBusy}
-                    onClick={() => onCheckNow(watch.id)}
+                <div className="watch-row-tags">
+                  <span
+                    className={`pill ${
+                      watch.status === 'ACTIVE'
+                        ? 'pill-green'
+                        : watch.status === 'PAUSED'
+                          ? 'pill-neutral'
+                          : 'pill-red'
+                    }`}
                   >
-                    <RefreshCw size={13} />
-                    {isBusy ? 'Checking...' : 'Check Now'}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() =>
-                      onToggleStatus(watch.id, watch.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE')
-                    }
-                  >
-                    {watch.status === 'ACTIVE' ? <Pause size={13} /> : <Play size={13} />}
-                    {watch.status === 'ACTIVE' ? 'Pause' : 'Resume'}
-                  </button>
-                  <button type="button" className="btn btn-sm" onClick={() => onEdit(watch)}>
-                    <Edit3 size={13} />
-                    Rule
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-danger"
-                    onClick={() => onDelete(watch.id)}
-                  >
-                    <Trash2 size={13} />
-                  </button>
+                    {watch.status}
+                  </span>
+                  <span className={`pill ${watch.inStock ? 'pill-neutral' : 'pill-amber'}`}>
+                    {watch.inStock ? 'In Stock' : 'Out of Stock'}
+                  </span>
+                  {watch.rule?.targetPrice != null && (
+                    <span className="pill pill-neutral mono">
+                      ≤ ${Number(watch.rule.targetPrice).toFixed(2)}
+                    </span>
+                  )}
                 </div>
               </div>
             );
-          })}
-        </div>
-      )}
-    </section>
+          })
+        )}
+      </div>
+    </div>
   );
 }
