@@ -6,14 +6,21 @@ import { WatchList } from './components/WatchList';
 import { WatchInspector } from './components/WatchInspector';
 import { AlertLogsPanel } from './components/AlertLogsPanel';
 import { DemoSimulator } from './components/DemoSimulator';
-import { WorkerHealthView } from './components/WorkerHealthView';
 import { WatchFormModal } from './components/WatchFormModal';
 
 const TAB_TITLES = {
-  monitors: 'Product Monitors',
-  alerts: 'Alert Activity',
-  simulator: 'Demo & Resilience Lab',
-  worker: 'Worker Health'
+  monitors: {
+    title: 'Tracked Products',
+    sub: 'Monitor retail prices, stock changes, and Discord alert rules.'
+  },
+  alerts: {
+    title: 'Alert History',
+    sub: 'Audit log of dispatched Discord alerts and cooldown suppressions.'
+  },
+  simulator: {
+    title: 'Test Storefront',
+    sub: 'Simulate price drops, restocks, and excluded listings against the local store.'
+  }
 };
 
 export default function App() {
@@ -22,7 +29,7 @@ export default function App() {
   const [selectedWatchId, setSelectedWatchId] = useState(null);
   const [selectedWatchDetail, setSelectedWatchDetail] = useState(null);
   const [alerts, setAlerts] = useState([]);
-  const [worker, setWorker] = useState(null);
+  const [lastUpdated, setLastUpdated] = useState('Just now');
   const [modalWatch, setModalWatch] = useState(undefined);
   const [busy, setBusy] = useState(false);
   const [busyWatchId, setBusyWatchId] = useState(null);
@@ -39,16 +46,15 @@ export default function App() {
   }, [toast]);
 
   const loadDashboard = useCallback(async () => {
-    const [watchesRes, alertsRes, workerRes] = await Promise.all([
+    const [watchesRes, alertsRes] = await Promise.all([
       api.getWatches(),
-      api.getAlerts(),
-      api.getWorkerHealth()
+      api.getAlerts()
     ]);
 
     const list = watchesRes.watches || [];
     setWatches(list);
     setAlerts(alertsRes.alerts || []);
-    setWorker(workerRes.worker || null);
+    setLastUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
 
     setSelectedWatchId((prev) => {
       if (prev && list.some((w) => w.id === prev)) return prev;
@@ -90,7 +96,7 @@ export default function App() {
     } else {
       const res = await api.createWatch(payload);
       setSelectedWatchId(res.watch.id);
-      showToast('info', `Created watch for "${payload.productName}"`);
+      showToast('info', `Added "${payload.productName}" to tracked products`);
       await refreshAll(res.watch.id);
     }
   }
@@ -100,11 +106,10 @@ export default function App() {
     try {
       const { result } = await api.checkWatchNow(watchId);
       if (result.error) {
-        showToast('error', `Poll failed: ${result.error}`);
+        showToast('error', `Check failed: ${result.error}`);
       } else {
-        const evalMsg = result.evaluation?.summary || 'Snapshot recorded.';
-        const alertTag = result.alertLog ? ` · Alert ${result.alertLog.status}` : '';
-        showToast('info', `${result.productName}: ${evalMsg}${alertTag}`);
+        const evalMsg = result.evaluation?.summary || 'Price updated.';
+        showToast('info', `${result.productName}: ${evalMsg}`);
       }
       await refreshAll(watchId);
     } catch (err) {
@@ -118,10 +123,7 @@ export default function App() {
     setBusy(true);
     try {
       const { summary } = await api.runWorkerCycle();
-      showToast(
-        'info',
-        `Polled ${summary.polledCount ?? 0} active watch(es) in ${summary.durationMs ?? 0}ms`
-      );
+      showToast('info', `Checked ${summary.polledCount ?? 0} active product(s).`);
       await refreshAll();
     } catch (err) {
       showToast('error', err.message);
@@ -142,7 +144,7 @@ export default function App() {
   async function handleDelete(id) {
     try {
       await api.deleteWatch(id);
-      showToast('info', 'Watch removed.');
+      showToast('info', 'Product removed from tracking.');
       await loadDashboard();
     } catch (err) {
       showToast('error', err.message);
@@ -156,7 +158,7 @@ export default function App() {
         watch.id,
         watch.rule?.discordWebhookUrl || ''
       );
-      showToast('info', `[${alertLog.status}] ${alertLog.message}`);
+      showToast('info', alertLog.message);
       await refreshAll(watch.id);
     } catch (err) {
       showToast('error', err.message);
@@ -173,9 +175,8 @@ export default function App() {
       const targetResult = (summary.results || []).find((r) =>
         r.productName?.toLowerCase().includes(slug.includes('gpu') ? '4070' : 'keychron')
       );
-      const detail = targetResult?.evaluation?.summary || 'Poll cycle completed.';
-      const alertStatus = targetResult?.alertLog ? ` · Alert ${targetResult.alertLog.status}` : '';
-      showToast('info', `${detail}${alertStatus}`);
+      const detail = targetResult?.evaluation?.summary || 'Storefront updated and checked.';
+      showToast('info', detail);
       await refreshAll();
     } catch (err) {
       showToast('error', err.message);
@@ -189,7 +190,7 @@ export default function App() {
     try {
       await api.resetMockStore();
       await api.runWorkerCycle();
-      showToast('info', 'Mock storefront reset to baseline prices.');
+      showToast('info', 'Storefront prices reset to baseline.');
       await refreshAll();
     } catch (err) {
       showToast('error', err.message);
@@ -198,7 +199,7 @@ export default function App() {
     }
   }
 
-  const activeCount = watches.filter((w) => w.status === 'ACTIVE').length;
+  const headerInfo = TAB_TITLES[activeTab];
 
   return (
     <div className="shell">
@@ -207,32 +208,24 @@ export default function App() {
         onTabChange={setActiveTab}
         watchCount={watches.length}
         alertCount={alerts.length}
-        worker={worker}
-        busy={busy}
-        onRunCycle={handleRunCycle}
+        lastUpdatedText={lastUpdated}
       />
 
       <div className="workspace">
         <header className="header-bar">
           <div className="header-title-group">
-            <h1>{TAB_TITLES[activeTab]}</h1>
-            <div className="header-meta">
-              <span>{activeCount} active</span>
-              <span>•</span>
-              <span>{alerts.length} alert events</span>
-              <span>•</span>
-              <span className="mono">{worker?.totalRetries ?? 0} retries</span>
-            </div>
+            <h1>{headerInfo.title}</h1>
+            <div className="header-sub">{headerInfo.sub}</div>
           </div>
 
           <div className="header-actions">
             <button type="button" className="btn" onClick={handleRunCycle} disabled={busy}>
               <RefreshCw size={14} />
-              Check All
+              Refresh All
             </button>
             <button type="button" className="btn btn-primary" onClick={() => setModalWatch(null)}>
               <Plus size={14} />
-              Add Watch
+              Track Product
             </button>
           </div>
         </header>
@@ -273,10 +266,6 @@ export default function App() {
               onRunScenario={handleRunScenario}
               onReset={handleResetDemo}
             />
-          )}
-
-          {activeTab === 'worker' && (
-            <WorkerHealthView worker={worker} busy={busy} onRunCycle={handleRunCycle} />
           )}
         </main>
       </div>

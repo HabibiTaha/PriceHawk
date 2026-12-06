@@ -78,20 +78,14 @@ export function WatchFormModal({ initialWatch, onClose, onSave }) {
     }
   }
 
-  const ruleSummaryParts = [];
-  if (requireInStock) ruleSummaryParts.push('In Stock = true');
-  if (targetPrice !== '') ruleSummaryParts.push(`Price ≤ $${Number(targetPrice).toFixed(2)}`);
-  if (minDropPercent !== '') ruleSummaryParts.push(`Drop ≥ ${minDropPercent}%`);
-  if (keywords.length > 0) ruleSummaryParts.push(`Excludes [${keywords.join(', ')}]`);
-
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div>
-            <h2>{initialWatch ? 'Edit Watch & Alert Rule' : 'New Product Watch'}</h2>
-            <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', marginTop: '2px' }}>
-              Configure extraction target and compound Discord notification predicates.
+            <h2>{initialWatch ? 'Edit Alert Rule' : 'Track New Product'}</h2>
+            <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', marginTop: '2px' }}>
+              Set target price thresholds, excluded terms, and your Discord webhook.
             </div>
           </div>
           <button type="button" className="btn btn-sm" onClick={onClose} aria-label="Close">
@@ -102,13 +96,12 @@ export function WatchFormModal({ initialWatch, onClose, onSave }) {
         {error && (
           <div
             style={{
-              background: 'var(--red-bg)',
+              background: 'var(--red-soft)',
               color: 'var(--red)',
-              border: '1px solid var(--red-border)',
-              padding: '8px 12px',
-              borderRadius: '7px',
+              padding: '9px 12px',
+              borderRadius: '8px',
               fontSize: '0.82rem',
-              marginBottom: '12px'
+              marginBottom: '14px'
             }}
           >
             {error}
@@ -122,14 +115,13 @@ export function WatchFormModal({ initialWatch, onClose, onSave }) {
               id="watch-url"
               type="url"
               required
-              className="mono"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
             />
           </div>
 
           <div className="field">
-            <label htmlFor="watch-name">Product Label</label>
+            <label htmlFor="watch-name">Product Name</label>
             <input
               id="watch-name"
               required
@@ -140,14 +132,13 @@ export function WatchFormModal({ initialWatch, onClose, onSave }) {
           </div>
 
           <div className="field">
-            <label htmlFor="watch-baseline">Baseline Price ($)</label>
+            <label htmlFor="watch-baseline">Starting Price ($)</label>
             <input
               id="watch-baseline"
               type="number"
               step="0.01"
               min="0.01"
               required
-              className="mono"
               value={baselinePrice}
               onChange={(e) => setBaselinePrice(e.target.value)}
               placeholder="599.99"
@@ -155,13 +146,12 @@ export function WatchFormModal({ initialWatch, onClose, onSave }) {
           </div>
 
           <div className="field">
-            <label htmlFor="rule-target">Target Price Ceiling (≤ $)</label>
+            <label htmlFor="rule-target">Target Price ($ or below)</label>
             <input
               id="rule-target"
               type="number"
               step="0.01"
               min="0"
-              className="mono"
               value={targetPrice}
               onChange={(e) => setTargetPrice(e.target.value)}
               placeholder="549.99"
@@ -169,14 +159,13 @@ export function WatchFormModal({ initialWatch, onClose, onSave }) {
           </div>
 
           <div className="field">
-            <label htmlFor="rule-drop">Minimum Drop (%)</label>
+            <label htmlFor="rule-drop">Minimum Discount (%)</label>
             <input
               id="rule-drop"
               type="number"
               step="0.1"
               min="0"
               max="100"
-              className="mono"
               value={minDropPercent}
               onChange={(e) => setMinDropPercent(e.target.value)}
               placeholder="10"
@@ -184,7 +173,7 @@ export function WatchFormModal({ initialWatch, onClose, onSave }) {
           </div>
 
           <div className="field full">
-            <label htmlFor="rule-keywords">Excluded Keywords (press Enter or comma to add)</label>
+            <label htmlFor="rule-keywords">Excluded Keywords (press Enter to add)</label>
             <div className="chip-input-box">
               {keywords.map((kw) => (
                 <span key={kw} className="kw-chip">
@@ -204,7 +193,7 @@ export function WatchFormModal({ initialWatch, onClose, onSave }) {
                 onChange={(e) => setKeywordDraft(e.target.value)}
                 onKeyDown={handleKeywordKeyDown}
                 onBlur={() => addKeyword(keywordDraft)}
-                placeholder="Add keyword..."
+                placeholder="Refurbished, Open Box..."
               />
             </div>
           </div>
@@ -215,40 +204,40 @@ export function WatchFormModal({ initialWatch, onClose, onSave }) {
               id="rule-cooldown"
               type="number"
               min="0"
-              className="mono"
               value={cooldownMinutes}
               onChange={(e) => setCooldownMinutes(e.target.value)}
             />
           </div>
 
           <div className="field" style={{ justifyContent: 'flex-end' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', height: '36px' }}>
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                cursor: 'pointer',
+                height: '37px'
+              }}
+            >
               <input
                 type="checkbox"
                 checked={requireInStock}
                 onChange={(e) => setRequireInStock(e.target.checked)}
                 style={{ width: '16px', height: '16px' }}
               />
-              Require In-Stock Status
+              Only alert when in stock
             </label>
           </div>
 
           <div className="field full">
-            <label htmlFor="rule-webhook">Discord Webhook URL (optional — blank uses Dry-Run log)</label>
+            <label htmlFor="rule-webhook">Discord Webhook URL</label>
             <input
               id="rule-webhook"
               type="url"
-              className="mono"
               value={discordWebhookUrl}
               onChange={(e) => setDiscordWebhookUrl(e.target.value)}
               placeholder="https://discord.com/api/webhooks/..."
             />
-          </div>
-
-          <div className="field full">
-            <div className="rule-preview-box mono">
-              Rule Preview: {ruleSummaryParts.length > 0 ? ruleSummaryParts.join(' AND ') : 'No conditions'}
-            </div>
           </div>
 
           <div className="modal-footer full" style={{ gridColumn: '1 / -1' }}>
@@ -256,7 +245,7 @@ export function WatchFormModal({ initialWatch, onClose, onSave }) {
               Cancel
             </button>
             <button type="submit" className="btn btn-primary" disabled={saving}>
-              {saving ? 'Saving...' : 'Save Watch'}
+              {saving ? 'Saving...' : 'Save Changes'}
             </button>
           </div>
         </form>

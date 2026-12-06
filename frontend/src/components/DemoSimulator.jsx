@@ -31,36 +31,42 @@ export function DemoSimulator({ busy, onRunScenario, onReset }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <div className="card">
-        <div className="inspector-header">
+        <div className="inspector-head">
           <div>
-            <h2 className="inspector-title">Mock Storefront Live State</h2>
-            <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', marginTop: '2px' }}>
-              Local HTML + Schema.org JSON-LD endpoints served by Express for deterministic testing and live presentation demos.
+            <h2 className="inspector-title">Test Storefront Catalog</h2>
+            <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', marginTop: '2px' }}>
+              Adjust sample store listings below to test price drops, restocks, and keyword filtering end to end.
             </div>
           </div>
           <button type="button" className="btn btn-sm" disabled={busy} onClick={resetAndRefresh}>
             <RotateCcw size={13} />
-            Reset Catalog
+            Reset Prices
           </button>
         </div>
 
-        <div className="data-table-wrap">
-          <table className="data-table">
+        <div className="table-wrap">
+          <table className="table">
             <thead>
               <tr>
-                <th>Product Title</th>
-                <th>Live Price</th>
+                <th>Listing Title</th>
+                <th>Current Price</th>
                 <th>Availability</th>
-                <th>Page</th>
+                <th>Store Page</th>
               </tr>
             </thead>
             <tbody>
               {mockProducts.map((p) => (
                 <tr key={p.slug}>
                   <td style={{ fontWeight: 500 }}>{p.title}</td>
-                  <td className="mono">${Number(p.price).toFixed(2)}</td>
+                  <td className="nums">${Number(p.price).toFixed(2)}</td>
                   <td>
-                    <span className={`pill ${p.inStock ? 'pill-green' : 'pill-amber'}`}>
+                    <span
+                      style={{
+                        color: p.inStock ? 'var(--green)' : 'var(--amber)',
+                        fontWeight: 600,
+                        fontSize: '0.8rem'
+                      }}
+                    >
                       {p.inStock ? 'In Stock' : 'Out of Stock'}
                     </span>
                   </td>
@@ -69,9 +75,10 @@ export function DemoSimulator({ busy, onRunScenario, onReset }) {
                       href={`http://localhost:4000/mock-store/products/${p.slug}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="inspector-url mono"
+                      className="inspector-sublink"
+                      style={{ marginTop: 0 }}
                     >
-                      /mock-store/products/{p.slug}
+                      Open page
                       <ExternalLink size={12} />
                     </a>
                   </td>
@@ -82,13 +89,13 @@ export function DemoSimulator({ busy, onRunScenario, onReset }) {
         </div>
       </div>
 
-      <div className="demo-grid">
-        <div className="scenario-card">
+      <div className="sim-cards">
+        <div className="card sim-card">
           <div>
-            <div className="scenario-step">Scenario 01 • Negative Keyword Filter</div>
-            <h3>Inject &quot;Refurbished&quot; Low-Price Trap</h3>
+            <h3>Refurbished Listing Filter</h3>
             <p>
-              Drops RTX 4070 Super to <strong>$489.99</strong> (below target) but renames the listing to include <code>Refurbished</code>. RuleEngine blocks the Discord alert.
+              Drops the RTX 4070 Super to <strong>$489.99</strong> while adding{' '}
+              <em>Refurbished</em> to the title so the exclusion rule blocks the alert.
             </p>
           </div>
           <div>
@@ -105,17 +112,17 @@ export function DemoSimulator({ busy, onRunScenario, onReset }) {
               }
             >
               <Play size={13} />
-              Run Scenario 01
+              Simulate Refurbished Listing
             </button>
           </div>
         </div>
 
-        <div className="scenario-card">
+        <div className="card sim-card">
           <div>
-            <div className="scenario-step">Scenario 02 • Compound Rule Match</div>
-            <h3>Trigger Genuine Price Drop ($519.99)</h3>
+            <h3>Flash Price Drop</h3>
             <p>
-              Restores the clean retail title and drops price to <strong>$519.99</strong> (-13.3%). Matches all predicates and dispatches a Discord webhook embed.
+              Sets the RTX 4070 Super back to a new retail listing at{' '}
+              <strong>$519.99</strong>, matching the target rule and sending a Discord embed.
             </p>
           </div>
           <div>
@@ -132,17 +139,17 @@ export function DemoSimulator({ busy, onRunScenario, onReset }) {
               }
             >
               <Play size={13} />
-              Run Scenario 02
+              Simulate Price Drop
             </button>
           </div>
         </div>
 
-        <div className="scenario-card">
+        <div className="card sim-card">
           <div>
-            <div className="scenario-step">Scenario 03 • Restock Detection</div>
-            <h3>Restock Keychron Q1 Pro ($169.00)</h3>
+            <h3>Inventory Restock</h3>
             <p>
-              Flips the keyboard from Out of Stock to <strong>In Stock</strong> at <strong>$169.00</strong> (-15.1%), triggering a restock + discount alert.
+              Marks the Keychron Q1 Pro keyboard as <strong>In Stock</strong> at{' '}
+              <strong>$169.00</strong> to trigger a restock and discount alert.
             </p>
           </div>
           <div>
@@ -159,17 +166,16 @@ export function DemoSimulator({ busy, onRunScenario, onReset }) {
               }
             >
               <Play size={13} />
-              Run Scenario 03
+              Simulate Restock
             </button>
           </div>
         </div>
 
-        <div className="scenario-card">
+        <div className="card sim-card">
           <div>
-            <div className="scenario-step">Scenario 04 • Fault Tolerance (Sommerville Ch. 14)</div>
-            <h3>Simulate HTTP 429 &amp; Exponential Backoff</h3>
+            <h3>Rate-Limit Retry Test</h3>
             <p>
-              Forces the Mock Storefront to return <code>HTTP 429</code> on the first attempt, verifying <code>RateLimiter</code> retry recovery and worker metrics.
+              Simulates a temporary <code>429</code> rate limit response on the store page to verify automatic retry backoff.
             </p>
           </div>
           <div>
@@ -187,7 +193,7 @@ export function DemoSimulator({ busy, onRunScenario, onReset }) {
               }
             >
               <Play size={13} />
-              Run Scenario 04
+              Simulate Rate Limit
             </button>
           </div>
         </div>

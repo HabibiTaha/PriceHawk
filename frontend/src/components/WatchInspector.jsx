@@ -1,13 +1,27 @@
-import {
-  Edit3,
-  ExternalLink,
-  Pause,
-  Play,
-  RefreshCw,
-  Send,
-  Trash2
-} from 'lucide-react';
+import { Edit3, ExternalLink, Pause, Play, RefreshCw, Send, Trash2 } from 'lucide-react';
 import { PriceChart } from './PriceChart';
+
+function buildRuleSentence(rule, keywords) {
+  const parts = [];
+  if (rule.targetPrice != null) {
+    parts.push(`price reaches $${Number(rule.targetPrice).toFixed(2)} or less`);
+  }
+  if (rule.minDropPercent != null) {
+    parts.push(`discount is at least ${rule.minDropPercent}%`);
+  }
+  if (rule.requireInStock) {
+    parts.push('item is in stock');
+  }
+
+  let sentence = parts.length > 0
+    ? `Notify via Discord when ${parts.join(', ')}.`
+    : 'No alert triggers configured.';
+
+  if (keywords.length > 0) {
+    sentence += ` Ignores listings containing ${keywords.map((k) => `"${k}"`).join(', ')}.`;
+  }
+  return sentence;
+}
 
 export function WatchInspector({
   watch,
@@ -21,8 +35,8 @@ export function WatchInspector({
 }) {
   if (!watch) {
     return (
-      <div className="card" style={{ padding: '40px 24px', color: 'var(--ink-muted)' }}>
-        Select a tracked product on the left, or click <strong>Add Watch</strong> to start monitoring.
+      <div className="card" style={{ padding: '48px 24px', color: 'var(--ink-muted)' }}>
+        Select a tracked product on the left, or click <strong>Track Product</strong> to add one.
       </div>
     );
   }
@@ -33,158 +47,124 @@ export function WatchInspector({
   const current = watch.currentPrice ?? watch.baselinePrice;
 
   return (
-    <div className="inspector">
-      <div className="card">
-        <div className="inspector-header">
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <h2 className="inspector-title">{watch.productName}</h2>
-              <span
-                className={`pill ${
-                  watch.status === 'ACTIVE'
-                    ? 'pill-green'
-                    : watch.status === 'PAUSED'
-                      ? 'pill-neutral'
-                      : 'pill-red'
-                }`}
-              >
-                {watch.status}
-              </span>
-            </div>
-            <a href={watch.url} target="_blank" rel="noreferrer" className="inspector-url mono">
-              {watch.url}
-              <ExternalLink size={12} />
-            </a>
-          </div>
-
-          <div className="inspector-actions">
-            <button
-              type="button"
-              className="btn btn-sm btn-primary"
-              disabled={isChecking || busy}
-              onClick={() => onCheckNow(watch.id)}
-            >
-              <RefreshCw size={13} />
-              {isChecking ? 'Checking...' : 'Check Now'}
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-discord"
-              disabled={busy}
-              onClick={() => onTestWebhook(watch)}
-            >
-              <Send size={13} />
-              Test Discord
-            </button>
-            <button type="button" className="btn btn-sm" onClick={() => onEdit(watch)}>
-              <Edit3 size={13} />
-              Edit Rule
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() =>
-                onToggleStatus(watch.id, watch.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE')
-              }
-            >
-              {watch.status === 'ACTIVE' ? <Pause size={13} /> : <Play size={13} />}
-              {watch.status === 'ACTIVE' ? 'Pause' : 'Resume'}
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-danger-ghost"
-              title="Delete watch"
-              onClick={() => onDelete(watch.id)}
-            >
-              <Trash2 size={14} />
-            </button>
-          </div>
+    <div className="card">
+      <div className="inspector-head">
+        <div>
+          <h2 className="inspector-title">{watch.productName}</h2>
+          <a href={watch.url} target="_blank" rel="noreferrer" className="inspector-sublink">
+            {watch.seller || watch.domain} · View product page
+            <ExternalLink size={12} />
+          </a>
         </div>
 
-        <div className="stat-strip">
-          <div className="stat-cell">
-            <div className="stat-label">Current Price</div>
-            <div className="stat-val">${Number(current).toFixed(2)}</div>
-          </div>
-          <div className="stat-cell">
-            <div className="stat-label">Baseline</div>
-            <div className="stat-val">${Number(watch.baselinePrice).toFixed(2)}</div>
-          </div>
-          <div className="stat-cell">
-            <div className="stat-label">Target Ceiling</div>
-            <div className="stat-val">
-              {rule.targetPrice != null ? `$${Number(rule.targetPrice).toFixed(2)}` : 'Any'}
-            </div>
-          </div>
-          <div className="stat-cell">
-            <div className="stat-label">Availability</div>
-            <div
-              className="stat-val"
-              style={{
-                fontSize: '0.96rem',
-                color: watch.inStock ? 'var(--green)' : 'var(--amber)'
-              }}
-            >
-              {watch.inStock ? 'In Stock' : 'Out of Stock'}
-            </div>
+        <div className="inspector-actions">
+          <button
+            type="button"
+            className="btn btn-sm btn-primary"
+            disabled={isChecking || busy}
+            onClick={() => onCheckNow(watch.id)}
+          >
+            <RefreshCw size={13} />
+            {isChecking ? 'Checking...' : 'Check Price'}
+          </button>
+          <button type="button" className="btn btn-sm" onClick={() => onEdit(watch)}>
+            <Edit3 size={13} />
+            Edit Rule
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() =>
+              onToggleStatus(watch.id, watch.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE')
+            }
+          >
+            {watch.status === 'ACTIVE' ? <Pause size={13} /> : <Play size={13} />}
+            {watch.status === 'ACTIVE' ? 'Pause' : 'Resume'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm btn-ghost-danger"
+            title="Remove watch"
+            onClick={() => onDelete(watch.id)}
+          >
+            <Trash2 size={14} />
+          </button>
+        </div>
+      </div>
+
+      <div className="price-strip">
+        <div className="price-cell">
+          <div className="price-label">Current Price</div>
+          <div className="price-val">${Number(current).toFixed(2)}</div>
+        </div>
+        <div className="price-cell">
+          <div className="price-label">Starting Price</div>
+          <div className="price-val">${Number(watch.baselinePrice).toFixed(2)}</div>
+        </div>
+        <div className="price-cell">
+          <div className="price-label">Target Price</div>
+          <div className="price-val">
+            {rule.targetPrice != null ? `$${Number(rule.targetPrice).toFixed(2)}` : '—'}
           </div>
         </div>
-
-        <div className="chart-section">
-          <div className="section-head">
-            <div>
-              <h3 className="section-title">Price History</h3>
-              <span className="section-sub">
-                Green points indicate in-stock checks; red points indicate out-of-stock
-              </span>
-            </div>
-            <span className="section-sub mono">
-              {watch.snapshots?.length || 0} snapshots
-            </span>
+        <div className="price-cell">
+          <div className="price-label">Availability</div>
+          <div
+            className="price-val"
+            style={{
+              fontSize: '1rem',
+              marginTop: '7px',
+              color:
+                watch.status === 'PAUSED'
+                  ? 'var(--ink-muted)'
+                  : watch.inStock
+                    ? 'var(--green)'
+                    : 'var(--amber)'
+            }}
+          >
+            {watch.status === 'PAUSED'
+              ? 'Paused'
+              : watch.inStock
+                ? 'In Stock'
+                : 'Out of Stock'}
           </div>
-          <PriceChart watch={watch} />
         </div>
+      </div>
 
-        <div className="rule-strip">
-          <div className="section-head" style={{ marginBottom: 0 }}>
-            <span className="section-title" style={{ fontSize: '0.8rem' }}>
-              Active Compound Rule (AND Logic)
+      <div className="chart-block">
+        <div className="block-head">
+          <h3 className="block-title">Price History</h3>
+          {watch.lastCheckedAt && (
+            <span className="block-note">
+              Last checked {new Date(watch.lastCheckedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </span>
-            <span className="section-sub mono">
-              Cooldown: {rule.cooldownMinutes ?? 30}m •{' '}
-              {rule.discordWebhookUrl ? 'Custom Discord Webhook' : 'Dry-Run / Env Fallback'}
-            </span>
-          </div>
+          )}
+        </div>
+        <PriceChart watch={watch} />
+      </div>
 
-          <div className="rule-clauses">
-            {rule.requireInStock && (
-              <span className="rule-chip">
-                Stock: <strong>In Stock</strong>
-              </span>
-            )}
-            {rule.targetPrice != null && (
-              <span className="rule-chip">
-                Price: <strong>≤ ${Number(rule.targetPrice).toFixed(2)}</strong>
-              </span>
-            )}
-            {rule.minDropPercent != null && (
-              <span className="rule-chip">
-                Drop: <strong>≥ {rule.minDropPercent}%</strong>
-              </span>
-            )}
-            {keywords.length > 0 && (
-              <span className="rule-chip">
-                Exclude: <strong>{keywords.join(', ')}</strong>
-              </span>
-            )}
-          </div>
-
+      <div className="inspector-footer">
+        <div className="rule-summary-text" style={{ flex: 1 }}>
+          <strong>Alert Rule:</strong> {buildRuleSentence(rule, keywords)}{' '}
+          <span style={{ color: 'var(--ink-muted)' }}>
+            ({rule.cooldownMinutes ?? 30} min cooldown)
+          </span>
           {watch.lastError && (
-            <div style={{ fontSize: '0.78rem', color: 'var(--red)' }}>
-              Last scraper error: {watch.lastError}
+            <div style={{ color: 'var(--red)', marginTop: '4px' }}>
+              Last check error: {watch.lastError}
             </div>
           )}
         </div>
+
+        <button
+          type="button"
+          className="btn btn-sm btn-discord"
+          disabled={busy}
+          onClick={() => onTestWebhook(watch)}
+        >
+          <Send size={13} />
+          Test Discord Alert
+        </button>
       </div>
     </div>
   );

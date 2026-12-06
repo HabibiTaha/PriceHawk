@@ -1,10 +1,10 @@
 import { Send } from 'lucide-react';
 
-function getStatusPill(status) {
-  if (status === 'SENT') return 'pill pill-green';
-  if (status === 'DRY_RUN') return 'pill pill-discord';
-  if (status === 'SKIPPED_COOLDOWN') return 'pill pill-amber';
-  return 'pill pill-red';
+function formatStatus(status) {
+  if (status === 'SENT') return { label: 'Sent', cls: 'badge badge-sent' };
+  if (status === 'DRY_RUN') return { label: 'Preview', cls: 'badge badge-preview' };
+  if (status === 'SKIPPED_COOLDOWN') return { label: 'Cooldown', cls: 'badge badge-cooldown' };
+  return { label: 'Failed', cls: 'badge badge-failed' };
 }
 
 export function AlertLogsPanel({ alerts, watches, busy, onTestWebhook }) {
@@ -12,11 +12,11 @@ export function AlertLogsPanel({ alerts, watches, busy, onTestWebhook }) {
 
   return (
     <div className="card">
-      <div className="inspector-header">
+      <div className="inspector-head">
         <div>
-          <h2 className="inspector-title">Discord Alert Audit Log</h2>
-          <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', marginTop: '2px' }}>
-            Records every webhook dispatch, cooldown suppression, and dry-run evaluation.
+          <h2 className="inspector-title">Discord Alert History</h2>
+          <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', marginTop: '2px' }}>
+            Every dispatched notification and suppressed duplicate alert.
           </div>
         </div>
 
@@ -27,57 +27,59 @@ export function AlertLogsPanel({ alerts, watches, busy, onTestWebhook }) {
           onClick={() => onTestWebhook(defaultWatch)}
         >
           <Send size={13} />
-          Send Test Embed
+          Send Test Alert
         </button>
       </div>
 
-      <div className="data-table-wrap">
+      <div className="table-wrap">
         {alerts.length === 0 ? (
-          <div style={{ padding: '28px 20px', color: 'var(--ink-muted)' }}>
-            No alerts logged yet. Run a test webhook or trigger a price drop in Demo Lab.
+          <div style={{ padding: '32px 20px', color: 'var(--ink-muted)' }}>
+            No alerts have been triggered yet.
           </div>
         ) : (
-          <table className="data-table">
+          <table className="table">
             <thead>
               <tr>
-                <th>Time</th>
-                <th>Product Watch</th>
+                <th>Timestamp</th>
+                <th>Product</th>
                 <th>Status</th>
                 <th>Price</th>
-                <th>Details</th>
+                <th>Message</th>
               </tr>
             </thead>
             <tbody>
-              {alerts.map((alert) => (
-                <tr key={alert.id}>
-                  <td className="mono" style={{ whiteSpace: 'nowrap', color: 'var(--ink-muted)' }}>
-                    {new Date(alert.sentAt).toLocaleString([], {
-                      month: 'short',
-                      day: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                      second: '2-digit'
-                    })}
-                  </td>
-                  <td style={{ fontWeight: 500 }}>
-                    {alert.watch?.productName || `Watch #${alert.watchId}`}
-                  </td>
-                  <td>
-                    <span className={getStatusPill(alert.status)}>{alert.status}</span>
-                  </td>
-                  <td className="mono">
-                    {alert.triggeredPrice != null ? `$${Number(alert.triggeredPrice).toFixed(2)}` : '—'}
-                  </td>
-                  <td style={{ color: 'var(--ink-secondary)' }}>
-                    {alert.message}
-                    {alert.errorDetail && (
-                      <div style={{ color: 'var(--red)', fontSize: '0.75rem', marginTop: '2px' }}>
-                        {alert.errorDetail}
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              ))}
+              {alerts.map((alert) => {
+                const badge = formatStatus(alert.status);
+                return (
+                  <tr key={alert.id}>
+                    <td className="nums" style={{ whiteSpace: 'nowrap', color: 'var(--ink-muted)' }}>
+                      {new Date(alert.sentAt).toLocaleString([], {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                      })}
+                    </td>
+                    <td style={{ fontWeight: 500 }}>
+                      {alert.watch?.productName || `Watch #${alert.watchId}`}
+                    </td>
+                    <td>
+                      <span className={badge.cls}>{badge.label}</span>
+                    </td>
+                    <td className="nums">
+                      {alert.triggeredPrice != null ? `$${Number(alert.triggeredPrice).toFixed(2)}` : '—'}
+                    </td>
+                    <td style={{ color: 'var(--ink-secondary)' }}>
+                      {alert.message}
+                      {alert.errorDetail && (
+                        <div style={{ color: 'var(--red)', fontSize: '0.78rem', marginTop: '2px' }}>
+                          {alert.errorDetail}
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         )}

@@ -18,8 +18,8 @@ export function WatchList({ watches, selectedId, onSelect }) {
       const q = query.toLowerCase();
       return (
         w.productName.toLowerCase().includes(q) ||
-        w.domain.toLowerCase().includes(q) ||
-        w.url.toLowerCase().includes(q)
+        (w.seller || '').toLowerCase().includes(q) ||
+        w.domain.toLowerCase().includes(q)
       );
     });
   }, [watches, statusFilter, query]);
@@ -27,28 +27,32 @@ export function WatchList({ watches, selectedId, onSelect }) {
   return (
     <div className="card watch-pane">
       <div className="watch-toolbar">
-        <div className="search-input-wrap">
+        <div className="search-wrap">
           <Search size={14} className="search-icon" />
           <input
             type="text"
             className="search-input"
-            placeholder="Filter watches by product or domain..."
+            placeholder="Search products..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
 
-        <div className="filter-tabs" role="tablist" aria-label="Watch status filter">
-          {['ALL', 'ACTIVE', 'PAUSED'].map((tab) => (
+        <div className="filter-tabs" role="tablist" aria-label="Filter watches">
+          {[
+            { id: 'ALL', label: `All (${watches.length})` },
+            { id: 'ACTIVE', label: 'Active' },
+            { id: 'PAUSED', label: 'Paused' }
+          ].map((tab) => (
             <button
-              key={tab}
+              key={tab.id}
               type="button"
               role="tab"
-              aria-selected={statusFilter === tab}
-              className={`filter-tab ${statusFilter === tab ? 'active' : ''}`}
-              onClick={() => setStatusFilter(tab)}
+              aria-selected={statusFilter === tab.id}
+              className={`filter-tab ${statusFilter === tab.id ? 'active' : ''}`}
+              onClick={() => setStatusFilter(tab.id)}
             >
-              {tab === 'ALL' ? `All (${watches.length})` : tab}
+              {tab.label}
             </button>
           ))}
         </div>
@@ -57,7 +61,7 @@ export function WatchList({ watches, selectedId, onSelect }) {
       <div className="watch-rows">
         {filtered.length === 0 ? (
           <div style={{ padding: '24px 16px', color: 'var(--ink-muted)', fontSize: '0.84rem' }}>
-            No matching watches found.
+            No matching products.
           </div>
         ) : (
           filtered.map((watch) => {
@@ -65,50 +69,44 @@ export function WatchList({ watches, selectedId, onSelect }) {
             const delta = getDelta(watch.baselinePrice, current);
             const isSelected = watch.id === selectedId;
 
+            const dotClass =
+              watch.status === 'PAUSED'
+                ? 'dot-gray'
+                : watch.status === 'ERROR'
+                  ? 'dot-red'
+                  : watch.inStock
+                    ? 'dot-green'
+                    : 'dot-amber';
+
+            const statusLabel =
+              watch.status === 'PAUSED'
+                ? 'Paused'
+                : watch.inStock
+                  ? 'In stock'
+                  : 'Out of stock';
+
             return (
               <div
                 key={watch.id}
                 className={`watch-row ${isSelected ? 'selected' : ''}`}
                 onClick={() => onSelect(watch.id)}
               >
-                <div className="watch-row-top">
+                <div className="watch-row-main">
                   <span className="watch-row-title">{watch.productName}</span>
                   <span className="watch-row-price">${Number(current).toFixed(2)}</span>
                 </div>
 
-                <div className="watch-row-sub">
-                  <span className="mono">{watch.domain}</span>
-                  <span>
-                    {delta !== null && delta < 0 ? (
-                      <span style={{ color: 'var(--green)', fontWeight: 600 }} className="mono">
-                        {delta}%
-                      </span>
-                    ) : (
-                      <span className="mono">Base ${Number(watch.baselinePrice).toFixed(2)}</span>
-                    )}
+                <div className="watch-row-meta">
+                  <span className="status-inline">
+                    <span className={`dot ${dotClass}`} />
+                    {watch.seller || watch.domain} · {statusLabel}
                   </span>
-                </div>
 
-                <div className="watch-row-tags">
-                  <span
-                    className={`pill ${
-                      watch.status === 'ACTIVE'
-                        ? 'pill-green'
-                        : watch.status === 'PAUSED'
-                          ? 'pill-neutral'
-                          : 'pill-red'
-                    }`}
-                  >
-                    {watch.status}
-                  </span>
-                  <span className={`pill ${watch.inStock ? 'pill-neutral' : 'pill-amber'}`}>
-                    {watch.inStock ? 'In Stock' : 'Out of Stock'}
-                  </span>
-                  {watch.rule?.targetPrice != null && (
-                    <span className="pill pill-neutral mono">
-                      ≤ ${Number(watch.rule.targetPrice).toFixed(2)}
-                    </span>
-                  )}
+                  {delta !== null && delta < 0 ? (
+                    <span className="delta-drop">{delta}%</span>
+                  ) : watch.rule?.targetPrice != null ? (
+                    <span className="nums">Goal ${Number(watch.rule.targetPrice).toFixed(2)}</span>
+                  ) : null}
                 </div>
               </div>
             );

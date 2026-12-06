@@ -20,10 +20,10 @@ export function PriceChart({ watch }) {
   if (snapshots.length === 0) {
     return (
       <div
-        className="chart-container"
+        className="chart-canvas-wrap"
         style={{ display: 'grid', placeItems: 'center', color: 'var(--ink-muted)' }}
       >
-        No price snapshots recorded yet. Click Check Now to capture the first reading.
+        No price history recorded yet. Click Check Price to capture the first reading.
       </div>
     );
   }
@@ -40,28 +40,36 @@ export function PriceChart({ watch }) {
   const targetPrice = watch.rule?.targetPrice;
   const datasets = [
     {
-      label: 'Observed Price',
+      label: 'Price',
       data: snapshots.map((s) => s.price),
-      borderColor: '#111827',
-      backgroundColor: 'rgba(17, 24, 39, 0.06)',
+      borderColor: '#2563eb',
+      backgroundColor: (context) => {
+        const { ctx, chartArea } = context.chart;
+        if (!chartArea) return 'rgba(37, 99, 235, 0.08)';
+        const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+        gradient.addColorStop(0, 'rgba(37, 99, 235, 0.14)');
+        gradient.addColorStop(1, 'rgba(37, 99, 235, 0.0)');
+        return gradient;
+      },
       fill: true,
-      tension: 0.22,
+      tension: 0.28,
       borderWidth: 2,
-      pointRadius: 4,
-      pointHoverRadius: 6,
-      pointBorderColor: '#ffffff',
-      pointBorderWidth: 1.5,
-      pointBackgroundColor: snapshots.map((s) => (s.inStock ? '#059669' : '#dc2626'))
+      pointRadius: 0,
+      pointHoverRadius: 5,
+      pointHoverBackgroundColor: '#2563eb',
+      pointHoverBorderColor: '#ffffff',
+      pointHoverBorderWidth: 2
     }
   ];
 
   if (targetPrice != null) {
     datasets.push({
-      label: `Target Ceiling ($${Number(targetPrice).toFixed(2)})`,
+      label: `Target ($${Number(targetPrice).toFixed(2)})`,
       data: snapshots.map(() => targetPrice),
-      borderColor: '#dc2626',
-      borderDash: [5, 5],
+      borderColor: '#ef4444',
+      borderDash: [4, 4],
       pointRadius: 0,
+      pointHoverRadius: 0,
       borderWidth: 1.5
     });
   }
@@ -74,25 +82,29 @@ export function PriceChart({ watch }) {
       legend: {
         align: 'end',
         labels: {
-          color: '#4b5563',
+          color: '#64748b',
           boxWidth: 12,
           usePointStyle: true,
-          font: { family: 'Inter, sans-serif', size: 11 }
+          font: { family: 'Inter, sans-serif', size: 12 }
         }
       },
       tooltip: {
-        backgroundColor: '#111827',
-        titleFont: { family: 'Inter, sans-serif', size: 12 },
-        bodyFont: { family: 'JetBrains Mono, monospace', size: 12 },
+        backgroundColor: '#0f172a',
+        titleFont: { family: 'Inter, sans-serif', size: 12, weight: '600' },
+        bodyFont: { family: 'Inter, sans-serif', size: 12 },
         padding: 10,
+        cornerRadius: 8,
         callbacks: {
+          label: (ctx) => {
+            if (ctx.datasetIndex === 1) return ` Target: $${Number(ctx.parsed.y).toFixed(2)}`;
+            return ` Price: $${Number(ctx.parsed.y).toFixed(2)}`;
+          },
           afterBody: (items) => {
             const idx = items[0]?.dataIndex;
             const snap = snapshots[idx];
-            if (!snap) return '';
+            if (!snap) return [];
             return [
-              `Stock: ${snap.inStock ? 'In Stock' : 'Out of Stock'}`,
-              `Title: ${snap.title}`
+              ` Availability: ${snap.inStock ? 'In stock' : 'Out of stock'}`
             ];
           }
         }
@@ -100,13 +112,18 @@ export function PriceChart({ watch }) {
     },
     scales: {
       x: {
-        ticks: { color: '#71717a', maxRotation: 0, autoSkipPadding: 18, font: { size: 11 } },
+        ticks: {
+          color: '#64748b',
+          maxRotation: 0,
+          autoSkipPadding: 24,
+          font: { family: 'Inter, sans-serif', size: 11 }
+        },
         grid: { display: false }
       },
       y: {
         ticks: {
-          color: '#71717a',
-          font: { family: 'JetBrains Mono, monospace', size: 11 },
+          color: '#64748b',
+          font: { family: 'Inter, sans-serif', size: 11 },
           callback: (val) => `$${val}`
         },
         grid: { color: '#f1f5f9' }
@@ -115,7 +132,7 @@ export function PriceChart({ watch }) {
   };
 
   return (
-    <div className="chart-container">
+    <div className="chart-canvas-wrap">
       <Line data={{ labels, datasets }} options={options} />
     </div>
   );
