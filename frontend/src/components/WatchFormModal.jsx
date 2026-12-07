@@ -25,6 +25,7 @@ const SAMPLE_PRODUCTS = [
 ];
 
 export function WatchFormModal({ initialWatch, hasDefaultWebhook = false, onClose, onSave }) {
+  const isEditing = Boolean(initialWatch?.id);
   const initialRule = initialWatch?.rule || {};
   const [url, setUrl] = useState(initialWatch?.url || '');
   const [productName, setProductName] = useState(initialWatch?.productName || '');
@@ -41,7 +42,7 @@ export function WatchFormModal({ initialWatch, hasDefaultWebhook = false, onClos
   const [cooldownMinutes, setCooldownMinutes] = useState(initialRule.cooldownMinutes ?? 30);
   const [discordWebhookUrl, setDiscordWebhookUrl] = useState(() => {
     if (initialRule.discordWebhookUrl) return initialRule.discordWebhookUrl;
-    if (!initialWatch) {
+    if (!isEditing) {
       return localStorage.getItem(SAVED_WEBHOOK_KEY) || '';
     }
     return '';
@@ -115,7 +116,7 @@ export function WatchFormModal({ initialWatch, hasDefaultWebhook = false, onClos
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div>
-            <h2>{initialWatch ? 'Edit Alert Rule' : 'Track New Product'}</h2>
+            <h2>{isEditing ? 'Edit Alert Rule' : 'Track New Product'}</h2>
             <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', marginTop: '2px' }}>
               Set target price thresholds, excluded terms, and your Discord webhook.
             </div>
@@ -151,7 +152,7 @@ export function WatchFormModal({ initialWatch, hasDefaultWebhook = false, onClos
               value={url}
               onChange={(e) => setUrl(e.target.value)}
             />
-            {!initialWatch && (
+            {!isEditing && (
               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '4px', alignItems: 'center' }}>
                 <span style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>Quick-fill test item:</span>
                 {SAMPLE_PRODUCTS.map((item) => (

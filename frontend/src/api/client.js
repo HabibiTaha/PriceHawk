@@ -44,11 +44,18 @@ export const api = {
   runWorkerCycle: () => request('/api/worker/run', { method: 'POST' }),
 
   getMockProducts: () => request('/mock-store/api/products'),
+  createMockProduct: (payload) =>
+    request('/mock-store/api/products', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
   updateMockProduct: (slug, payload) =>
     request(`/mock-store/api/products/${slug}`, {
       method: 'POST',
       body: JSON.stringify(payload)
     }),
+  deleteMockProduct: (slug) =>
+    request(`/mock-store/api/products/${slug}`, { method: 'DELETE' }),
   resetMockStore: () =>
     request('/mock-store/api/reset', { method: 'POST' })
 };

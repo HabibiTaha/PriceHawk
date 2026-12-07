@@ -1,32 +1,175 @@
-import { useEffect, useState } from 'react';
-import { ExternalLink, Play, RotateCcw } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  Check,
+  Edit3,
+  ExternalLink,
+  Play,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Trash2,
+  X
+} from 'lucide-react';
 import { api } from '../api/client';
 
-export function DemoSimulator({ busy, onRunScenario, onReset }) {
-  const [mockProducts, setMockProducts] = useState([]);
+function findLinkedWatch(watches, slug) {
+  return (watches || []).find((w) => {
+    try {
+      return new URL(w.url).pathname.replace(/\/+$/, '') === `/mock-store/products/${slug}`;
+    } catch {
+      return false;
+    }
+  });
+}
 
-  async function refreshCatalog() {
+const EMPTY_CREATE_FORM = {
+  title: '',
+  price: '129.99',
+  seller: 'PriceHawk Mock Store',
+  inStock: true
+};
+
+export function DemoSimulator({
+  busy,
+  watches = [],
+  onRunScenario,
+  onReset,
+  onCheckWatch,
+  onQuickTrack
+}) {
+  const [mockProducts, setMockProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState('');
+  const [editingSlug, setEditingSlug] = useState(null);
+  const [editDraft, setEditDraft] = useState({});
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [createDraft, setCreateDraft] = useState(EMPTY_CREATE_FORM);
+  const [localBusy, setLocalBusy] = useState(false);
+
+  const refreshCatalog = useCallback(async () => {
+    setCatalogError('');
     try {
       const res = await api.getMockProducts();
       setMockProducts(res.products || []);
-    } catch {
-      // Ignore transient errors
+    } catch (err) {
+      setCatalogError(err.message || 'Unable to load mock storefront catalog.');
+    } finally {
+      setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     refreshCatalog();
-  }, []);
+  }, [refreshCatalog]);
 
-  async function runAndRefresh(slug, payload) {
-    await onRunScenario(slug, payload);
+  async function runAndRefresh(slug, payload, options = {}) {
+    setCatalogError('');
+    await onRunScenario(slug, payload, options);
     await refreshCatalog();
   }
 
   async function resetAndRefresh() {
+    setCatalogError('');
+    setEditingSlug(null);
     await onReset();
     await refreshCatalog();
   }
+
+  function startEditing(product) {
+    setCatalogError('');
+    setEditingSlug(product.slug);
+    setEditDraft({
+      title: product.title,
+      price: String(product.price),
+      seller: product.seller || '',
+      inStock: Boolean(product.inStock),
+      simulate429Count: String(product.simulate429Count || 0)
+    });
+  }
+
+  async function submitEdit(slug, checkWatchAfter) {
+    const parsedPrice = Number(editDraft.price);
+    const parsed429 = Number(editDraft.simulate429Count);
+    if (!editDraft.title?.trim()) {
+      setCatalogError('Listing title cannot be empty.');
+      return;
+    }
+    if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+      setCatalogError('Price must be a valid non-negative number.');
+      return;
+    }
+    if (!Number.isInteger(parsed429) || parsed429 < 0 || parsed429 > 10) {
+      setCatalogError('Queued 429 count must be a whole number from 0 to 10.');
+      return;
+    }
+
+    setLocalBusy(true);
+    try {
+      await runAndRefresh(
+        slug,
+        {
+          title: editDraft.title.trim(),
+          price: Number(parsedPrice.toFixed(2)),
+          seller: editDraft.seller?.trim() || 'PriceHawk Mock Store',
+          inStock: Boolean(editDraft.inStock),
+          simulate429Count: parsed429
+        },
+        { checkWatch: checkWatchAfter }
+      );
+      setEditingSlug(null);
+    } catch (err) {
+      setCatalogError(err.message);
+    } finally {
+      setLocalBusy(false);
+    }
+  }
+
+  async function handleCreateProduct(e) {
+    e.preventDefault();
+    setCatalogError('');
+    const parsedPrice = Number(createDraft.price);
+    if (!createDraft.title.trim()) {
+      setCatalogError('Listing title is required.');
+      return;
+    }
+    if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+      setCatalogError('Price must be a valid non-negative number.');
+      return;
+    }
+
+    setLocalBusy(true);
+    try {
+      await api.createMockProduct({
+        title: createDraft.title.trim(),
+        price: Number(parsedPrice.toFixed(2)),
+        seller: createDraft.seller.trim() || 'PriceHawk Mock Store',
+        inStock: Boolean(createDraft.inStock)
+      });
+      setCreateDraft(EMPTY_CREATE_FORM);
+      setShowCreateForm(false);
+      await refreshCatalog();
+    } catch (err) {
+      setCatalogError(err.message);
+    } finally {
+      setLocalBusy(false);
+    }
+  }
+
+  async function handleDeleteProduct(slug) {
+    setCatalogError('');
+    setLocalBusy(true);
+    try {
+      await api.deleteMockProduct(slug);
+      if (editingSlug === slug) setEditingSlug(null);
+      await refreshCatalog();
+    } catch (err) {
+      setCatalogError(err.message);
+    } finally {
+      setLocalBusy(false);
+    }
+  }
+
+  const isDisabled = busy || localBusy;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -35,58 +178,321 @@ export function DemoSimulator({ busy, onRunScenario, onReset }) {
           <div>
             <h2 className="inspector-title">Test Storefront Catalog</h2>
             <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', marginTop: '2px' }}>
-              Adjust sample store listings below to test price drops, restocks, and keyword filtering end to end.
+              Edit any storefront listing inline, add custom fixtures, or run demo scenarios below.
             </div>
           </div>
-          <button type="button" className="btn btn-sm" disabled={busy} onClick={resetAndRefresh}>
-            <RotateCcw size={13} />
-            Reset Prices
-          </button>
+
+          <div className="sim-toolbar">
+            <a
+              href="/mock-store"
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-sm"
+            >
+              Storefront Index
+              <ExternalLink size={12} />
+            </a>
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={isDisabled}
+              onClick={() => setShowCreateForm((v) => !v)}
+            >
+              {showCreateForm ? <X size={13} /> : <Plus size={13} />}
+              {showCreateForm ? 'Close' : 'Add Listing'}
+            </button>
+            <button type="button" className="btn btn-sm" disabled={isDisabled} onClick={resetAndRefresh}>
+              <RotateCcw size={13} />
+              Reset Prices
+            </button>
+          </div>
         </div>
+
+        {catalogError && (
+          <div className="sim-alert" role="alert">
+            <span>{catalogError}</span>
+            <button type="button" className="btn btn-sm" onClick={refreshCatalog}>
+              Retry
+            </button>
+          </div>
+        )}
+
+        {showCreateForm && (
+          <form onSubmit={handleCreateProduct} className="sim-inline-form">
+            <div className="field">
+              <label htmlFor="mock-new-title">Listing Title</label>
+              <input
+                id="mock-new-title"
+                required
+                placeholder="LG UltraGear 27 OLED"
+                value={createDraft.title}
+                onChange={(e) => setCreateDraft({ ...createDraft, title: e.target.value })}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="mock-new-price">Price ($)</label>
+              <input
+                id="mock-new-price"
+                type="number"
+                step="0.01"
+                min="0"
+                required
+                value={createDraft.price}
+                onChange={(e) => setCreateDraft({ ...createDraft, price: e.target.value })}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="mock-new-seller">Seller</label>
+              <input
+                id="mock-new-seller"
+                placeholder="PriceHawk Mock Store"
+                value={createDraft.seller}
+                onChange={(e) => setCreateDraft({ ...createDraft, seller: e.target.value })}
+              />
+            </div>
+            <div className="field" style={{ justifyContent: 'flex-end' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', height: '37px' }}>
+                <input
+                  type="checkbox"
+                  checked={createDraft.inStock}
+                  onChange={(e) => setCreateDraft({ ...createDraft, inStock: e.target.checked })}
+                  style={{ width: '16px', height: '16px' }}
+                />
+                In Stock
+              </label>
+            </div>
+            <div className="sim-inline-actions">
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => setShowCreateForm(false)}
+              >
+                Cancel
+              </button>
+              <button type="submit" className="btn btn-sm btn-primary" disabled={isDisabled}>
+                <Plus size={13} />
+                Create Listing
+              </button>
+            </div>
+          </form>
+        )}
 
         <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>
                 <th>Listing Title</th>
-                <th>Current Price</th>
+                <th>Store Price</th>
                 <th>Availability</th>
-                <th>Store Page</th>
+                <th>PriceHawk Sync</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {mockProducts.map((p) => (
-                <tr key={p.slug}>
-                  <td style={{ fontWeight: 500 }}>{p.title}</td>
-                  <td className="nums">${Number(p.price).toFixed(2)}</td>
-                  <td>
-                    <span
-                      style={{
-                        color: p.inStock ? 'var(--green)' : 'var(--amber)',
-                        fontWeight: 600,
-                        fontSize: '0.8rem'
-                      }}
-                    >
-                      {p.inStock ? 'In Stock' : 'Out of Stock'}
-                    </span>
-                  </td>
-                  <td>
-                    <a
-                      href={`http://localhost:4000/mock-store/products/${p.slug}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inspector-sublink"
-                      style={{ marginTop: 0 }}
-                    >
-                      Open page
-                      <ExternalLink size={12} />
-                    </a>
+              {loading && (
+                <tr>
+                  <td colSpan={5} style={{ color: 'var(--ink-muted)', textAlign: 'center' }}>
+                    Loading storefront catalog...
                   </td>
                 </tr>
-              ))}
+              )}
+              {!loading && mockProducts.length === 0 && (
+                <tr>
+                  <td colSpan={5} style={{ color: 'var(--ink-muted)', textAlign: 'center' }}>
+                    No mock storefront products found. Click Reset Prices to restore defaults.
+                  </td>
+                </tr>
+              )}
+              {mockProducts.map((p) => {
+                const linkedWatch = findLinkedWatch(watches, p.slug);
+                const isEditing = editingSlug === p.slug;
+
+                return (
+                  <tr key={p.slug}>
+                    <td>
+                      <div style={{ fontWeight: 500 }}>{p.title}</div>
+                      <div className="sim-sub">
+                        Seller: {p.seller}
+                        {p.simulate429Count > 0 && (
+                          <span className="badge badge-cooldown" style={{ marginLeft: '8px' }}>
+                            {p.simulate429Count}× 429 queued
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="nums" style={{ fontWeight: 600 }}>
+                      ${Number(p.price).toFixed(2)}
+                    </td>
+                    <td>
+                      <span
+                        style={{
+                          color: p.inStock ? 'var(--green)' : 'var(--amber)',
+                          fontWeight: 600,
+                          fontSize: '0.8rem'
+                        }}
+                      >
+                        {p.inStock ? 'In Stock' : 'Out of Stock'}
+                      </span>
+                    </td>
+                    <td>
+                      {linkedWatch ? (
+                        <div>
+                          <span
+                            className={`badge ${
+                              linkedWatch.status === 'ACTIVE'
+                                ? 'badge-sent'
+                                : linkedWatch.status === 'ERROR'
+                                ? 'badge-failed'
+                                : 'badge-cooldown'
+                            }`}
+                          >
+                            {linkedWatch.status === 'ACTIVE'
+                              ? `Tracked · $${Number(linkedWatch.currentPrice ?? linkedWatch.baselinePrice).toFixed(2)}`
+                              : linkedWatch.status}
+                          </span>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          disabled={isDisabled}
+                          onClick={() => onQuickTrack?.(p)}
+                        >
+                          <Plus size={12} />
+                          Track
+                        </button>
+                      )}
+                    </td>
+                    <td>
+                      <div className="sim-row-actions">
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          disabled={isDisabled}
+                          onClick={() => (isEditing ? setEditingSlug(null) : startEditing(p))}
+                          title="Edit storefront listing"
+                        >
+                          {isEditing ? <X size={12} /> : <Edit3 size={12} />}
+                          {isEditing ? 'Cancel' : 'Edit'}
+                        </button>
+                        {linkedWatch && onCheckWatch && (
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            disabled={isDisabled}
+                            onClick={() => onCheckWatch(linkedWatch.id)}
+                            title="Check linked PriceHawk watch now"
+                          >
+                            <RefreshCw size={12} />
+                            Check
+                          </button>
+                        )}
+                        <a
+                          href={`/mock-store/products/${p.slug}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="btn btn-sm"
+                          title="Open HTML store page"
+                        >
+                          Page
+                          <ExternalLink size={12} />
+                        </a>
+                        {!p.isBuiltIn && (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-ghost-danger"
+                            disabled={isDisabled}
+                            onClick={() => handleDeleteProduct(p.slug)}
+                            title="Remove custom mock product"
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
+
+        {editingSlug && (
+          <div className="sim-inline-form">
+            <div className="field">
+              <label htmlFor="mock-edit-title">Listing Title ({editingSlug})</label>
+              <input
+                id="mock-edit-title"
+                value={editDraft.title || ''}
+                onChange={(e) => setEditDraft({ ...editDraft, title: e.target.value })}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="mock-edit-price">Price ($)</label>
+              <input
+                id="mock-edit-price"
+                type="number"
+                step="0.01"
+                min="0"
+                value={editDraft.price || ''}
+                onChange={(e) => setEditDraft({ ...editDraft, price: e.target.value })}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="mock-edit-seller">Seller</label>
+              <input
+                id="mock-edit-seller"
+                value={editDraft.seller || ''}
+                onChange={(e) => setEditDraft({ ...editDraft, seller: e.target.value })}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="mock-edit-429">Queue HTTP 429s (0–10)</label>
+              <input
+                id="mock-edit-429"
+                type="number"
+                min="0"
+                max="10"
+                value={editDraft.simulate429Count ?? '0'}
+                onChange={(e) => setEditDraft({ ...editDraft, simulate429Count: e.target.value })}
+              />
+            </div>
+            <div className="field" style={{ justifyContent: 'flex-end' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', height: '37px' }}>
+                <input
+                  type="checkbox"
+                  checked={Boolean(editDraft.inStock)}
+                  onChange={(e) => setEditDraft({ ...editDraft, inStock: e.target.checked })}
+                  style={{ width: '16px', height: '16px' }}
+                />
+                In Stock
+              </label>
+            </div>
+            <div className="sim-inline-actions">
+              <button type="button" className="btn btn-sm" onClick={() => setEditingSlug(null)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={isDisabled}
+                onClick={() => submitEdit(editingSlug, false)}
+              >
+                <Check size={13} />
+                Save Listing Only
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                disabled={isDisabled}
+                onClick={() => submitEdit(editingSlug, true)}
+              >
+                <Play size={13} />
+                Save & Check Watch
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="sim-cards">
@@ -102,7 +508,7 @@ export function DemoSimulator({ busy, onRunScenario, onReset }) {
             <button
               type="button"
               className="btn btn-sm"
-              disabled={busy}
+              disabled={isDisabled}
               onClick={() =>
                 runAndRefresh('gpu-rtx-4070', {
                   title: 'NVIDIA GeForce RTX 4070 Super 12GB (Refurbished)',
@@ -129,7 +535,7 @@ export function DemoSimulator({ busy, onRunScenario, onReset }) {
             <button
               type="button"
               className="btn btn-sm btn-primary"
-              disabled={busy}
+              disabled={isDisabled}
               onClick={() =>
                 runAndRefresh('gpu-rtx-4070', {
                   title: 'NVIDIA GeForce RTX 4070 Super 12GB',
@@ -156,7 +562,7 @@ export function DemoSimulator({ busy, onRunScenario, onReset }) {
             <button
               type="button"
               className="btn btn-sm btn-primary"
-              disabled={busy}
+              disabled={isDisabled}
               onClick={() =>
                 runAndRefresh('keychron-q1-pro', {
                   title: 'Keychron Q1 Pro Wireless Mechanical Keyboard',
@@ -182,7 +588,7 @@ export function DemoSimulator({ busy, onRunScenario, onReset }) {
             <button
               type="button"
               className="btn btn-sm"
-              disabled={busy}
+              disabled={isDisabled}
               onClick={() =>
                 runAndRefresh('gpu-rtx-4070', {
                   title: 'NVIDIA GeForce RTX 4070 Super 12GB',

@@ -91,6 +91,8 @@ describe('Integration: Price Drop -> Rule Engine -> Discord Webhook & Cooldown',
     const dropCheck = await request(app).post(`/api/watches/${createdWatchId}/check`);
     expect(dropCheck.status).toBe(200);
     expect(dropCheck.body.result.evaluation.matched).toBe(true);
+    expect(dropCheck.body.result.retries).toBe(1);
+    expect(dropCheck.body.result.rateLimitedCount).toBe(1);
     expect(dropCheck.body.result.alertLog.status).toBe('SENT');
     expect(mockHttpPost).toHaveBeenCalledTimes(1);
 

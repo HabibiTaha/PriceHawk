@@ -23,6 +23,26 @@ const TAB_TITLES = {
   }
 };
 
+function watchMatchesMockSlug(watch, slug) {
+  try {
+    const pathname = new URL(watch.url).pathname.replace(/\/+$/, '');
+    return pathname === `/mock-store/products/${slug}`;
+  } catch {
+    return false;
+  }
+}
+
+function buildMockProductUrl(slug) {
+  if (typeof window === 'undefined') {
+    return `http://localhost:4000/mock-store/products/${slug}`;
+  }
+  const baseOrigin =
+    window.location.port === '5173'
+      ? `${window.location.protocol}//${window.location.hostname}:4000`
+      : window.location.origin;
+  return `${baseOrigin}/mock-store/products/${slug}`;
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState('monitors');
   const [watches, setWatches] = useState([]);
@@ -101,7 +121,7 @@ export default function App() {
   }
 
   async function handleSaveWatch(payload) {
-    if (modalWatch) {
+    if (modalWatch?.id) {
       const urlChanged = payload.url.trim() !== modalWatch.url;
       await api.updateWatch(modalWatch.id, payload);
       if (urlChanged) {
@@ -205,22 +225,64 @@ export default function App() {
     }
   }
 
-  async function handleRunScenario(slug, changes) {
+  async function handleRunScenario(slug, changes, { checkWatch = true } = {}) {
     setBusy(true);
     try {
       await api.updateMockProduct(slug, changes);
-      const { summary } = await api.runWorkerCycle();
-      const targetResult = (summary.results || []).find((r) =>
-        r.productName?.toLowerCase().includes(slug.includes('gpu') ? '4070' : 'keychron')
-      );
-      const detail = targetResult?.evaluation?.summary || 'Storefront updated and checked.';
-      showToast('info', detail);
+      if (!checkWatch) {
+        showToast('info', `Updated mock storefront listing "${slug}".`);
+        return;
+      }
+
+      const matchingWatches = watches.filter((w) => watchMatchesMockSlug(w, slug));
+      if (matchingWatches.length === 0) {
+        showToast(
+          'info',
+          `Storefront listing "${slug}" updated. No PriceHawk watch tracks it yet.`
+        );
+        return;
+      }
+
+      const results = [];
+      for (const watch of matchingWatches) {
+        const { result } = await api.checkWatchNow(watch.id);
+        results.push(result);
+      }
+
+      const firstError = results.find((r) => r.error);
+      if (firstError) {
+        showToast('error', `${firstError.productName}: ${firstError.error}`);
+      } else {
+        const primary = results[0];
+        const retryNote =
+          primary.rateLimitedCount > 0
+            ? `Recovered from ${primary.rateLimitedCount} HTTP 429 limit(s) after ${primary.retries} retry · `
+            : '';
+        const detail = primary.evaluation?.summary || 'Storefront updated and checked.';
+        showToast('info', `${retryNote}${detail}`);
+      }
       await refreshAll();
     } catch (err) {
       showToast('error', err.message);
     } finally {
       setBusy(false);
     }
+  }
+
+  function handleQuickTrackMock(mockProduct) {
+    const suggestedTarget = Number((Number(mockProduct.price) * 0.9).toFixed(2));
+    setModalWatch({
+      url: buildMockProductUrl(mockProduct.slug),
+      productName: mockProduct.title,
+      baselinePrice: Number(mockProduct.price),
+      rule: {
+        targetPrice: suggestedTarget > 0 ? suggestedTarget : null,
+        minDropPercent: 10,
+        negativeKeywordsList: ['Refurbished', 'Open Box', 'Used'],
+        requireInStock: true,
+        cooldownMinutes: 30
+      }
+    });
   }
 
   async function handleResetDemo() {
@@ -301,8 +363,11 @@ export default function App() {
           {activeTab === 'simulator' && (
             <DemoSimulator
               busy={busy}
+              watches={watches}
               onRunScenario={handleRunScenario}
               onReset={handleResetDemo}
+              onCheckWatch={handleCheckNow}
+              onQuickTrack={handleQuickTrackMock}
             />
           )}
         </main>

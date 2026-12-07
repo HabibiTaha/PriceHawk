@@ -97,6 +97,8 @@ class ScraperWorker {
         watchId: watch.id,
         productName: updatedWatch.productName,
         adapter: extracted.adapter,
+        retries: fetchResult.retries || 0,
+        rateLimitedCount: fetchResult.rateLimitedCount || 0,
         snapshot,
         evaluation: evalResult,
         alertLog
