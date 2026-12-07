@@ -9,7 +9,7 @@
 
 PriceHawk follows a decoupled, service-oriented design (Sommerville Ch. 18) paired with fault-tolerant dependability controls (Sommerville Ch. 14). Four primary logical layers isolate presentation, API orchestration, background extraction, and notification delivery:
 
-1. **Client Web Dashboard (React 19 + Vite + Chart.js):** Manages watch CRUD, compound rule definitions, historical trend visualization, worker health inspection, alert log auditing, and the live Demo Simulator.
+1. **Client Web Dashboard (React 19 + Vite + Chart.js):** Organized into three workspace views—**Tracked Products** (master-detail monitor list, Chart.js price history, plain-English alert rule summary, and quick actions), **Alert History** (audit log of dispatched embeds and cooldown suppressions), and **Test Storefront** (built-in simulator controls for live price-drop, restock, and rate-limit testing).
 2. **REST API Layer (Express.js):** Validates incoming watch/rule configurations, exposes historical snapshots and alert logs, and provides manual poll/test-webhook endpoints.
 3. **Scraping & Extraction Worker (`node-cron` + Modular Adapters):** Polls active watches on a scheduled interval with randomized jitter and per-domain rate limits. Routes each URL to the appropriate adapter (`MockAdapter`, `JsonLdAdapter`, or `HtmlAdapter`) and normalizes titles, prices, stock flags, and seller metadata.
 4. **Rule Engine & Discord Notifier:** Evaluates compound boolean predicates (`inStock`, negative keyword exclusion, target price ceiling, minimum % drop), verifies alert cooldown windows, and dispatches rich Discord webhook embeds with exponential backoff retries.
@@ -294,5 +294,5 @@ erDiagram
 
 ## 6. User Interface Mockups
 
-1. **Main Monitoring Dashboard** (`docs/mockups/dashboard-mockup.svg`): Displays worker health KPIs, active/paused product watches, interactive Chart.js price history with target price threshold overlay, Discord alert log history, and live Demo Simulator controls.
-2. **Watch & Compound Rule Builder Modal** (`docs/mockups/rule-builder-mockup.svg`): Allows users to register a product URL, set a baseline price, define target price cap, minimum percentage drop, negative keyword exclusions, stock requirements, cooldown duration, and Discord webhook URL.
+1. **Tracked Products Workspace** (`docs/mockups/dashboard-mockup.svg`): Features a clean 3-tab sidebar (**Tracked Products**, **Alert History**, **Test Storefront**), master-detail product selector with search/status filtering, 4-column price/availability summary, smooth Chart.js price trend with target ceiling overlay, plain-English Alert Rule summary, and one-click **Test Discord Alert**.
+2. **Watch & Rule Editor Modal** (`docs/mockups/rule-builder-mockup.svg`): Allows users to register a product URL, set a starting price, define target price ceiling, minimum percentage discount, chip-based negative keyword exclusions, stock requirements, cooldown duration, and Discord webhook URL.
