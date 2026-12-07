@@ -7,6 +7,7 @@ import { WatchInspector } from './components/WatchInspector';
 import { AlertLogsPanel } from './components/AlertLogsPanel';
 import { DemoSimulator } from './components/DemoSimulator';
 import { WatchFormModal } from './components/WatchFormModal';
+import { computeDiscountPercent } from './utils/pricing';
 
 const TAB_TITLES = {
   monitors: {
@@ -270,14 +271,16 @@ export default function App() {
   }
 
   function handleQuickTrackMock(mockProduct) {
-    const suggestedTarget = Number((Number(mockProduct.price) * 0.9).toFixed(2));
+    const baseline = Number(mockProduct.price);
+    const suggestedTarget = Number((baseline * 0.9).toFixed(2));
+    const computedDrop = computeDiscountPercent(baseline, suggestedTarget);
     setModalWatch({
       url: buildMockProductUrl(mockProduct.slug),
       productName: mockProduct.title,
-      baselinePrice: Number(mockProduct.price),
+      baselinePrice: baseline,
       rule: {
         targetPrice: suggestedTarget > 0 ? suggestedTarget : null,
-        minDropPercent: 10,
+        minDropPercent: computedDrop === '' ? null : Number(computedDrop),
         negativeKeywordsList: ['Refurbished', 'Open Box', 'Used'],
         requireInStock: true,
         cooldownMinutes: 30

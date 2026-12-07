@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
+import { computeDiscountPercent } from '../utils/pricing';
 
 const SAVED_WEBHOOK_KEY = 'pricehawk_default_webhook';
 
@@ -57,6 +58,18 @@ export function WatchFormModal({ initialWatch, hasDefaultWebhook = false, onClos
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
+
+  function handleBaselinePriceChange(rawValue) {
+    setBaselinePrice(rawValue);
+    if (targetPrice !== '') {
+      setMinDropPercent(computeDiscountPercent(rawValue, targetPrice));
+    }
+  }
+
+  function handleTargetPriceChange(rawValue) {
+    setTargetPrice(rawValue);
+    setMinDropPercent(computeDiscountPercent(baselinePrice, rawValue));
+  }
 
   function addKeyword(raw) {
     const clean = raw.replace(/,/g, '').trim();
@@ -165,7 +178,9 @@ export function WatchFormModal({ initialWatch, hasDefaultWebhook = false, onClos
                       const wasSample = SAMPLE_PRODUCTS.some((s) => s.name === productName);
                       setUrl(item.url);
                       if (!productName || wasSample) setProductName(item.name);
-                      if (baselinePrice === '' || wasSample) setBaselinePrice(String(item.price));
+                      if (baselinePrice === '' || wasSample) {
+                        handleBaselinePriceChange(String(item.price));
+                      }
                     }}
                   >
                     {item.label}
@@ -195,7 +210,7 @@ export function WatchFormModal({ initialWatch, hasDefaultWebhook = false, onClos
               min="0.01"
               required
               value={baselinePrice}
-              onChange={(e) => setBaselinePrice(e.target.value)}
+              onChange={(e) => handleBaselinePriceChange(e.target.value)}
               placeholder="599.99"
             />
           </div>
@@ -208,7 +223,7 @@ export function WatchFormModal({ initialWatch, hasDefaultWebhook = false, onClos
               step="0.01"
               min="0"
               value={targetPrice}
-              onChange={(e) => setTargetPrice(e.target.value)}
+              onChange={(e) => handleTargetPriceChange(e.target.value)}
               placeholder="549.99"
             />
           </div>
@@ -218,7 +233,7 @@ export function WatchFormModal({ initialWatch, hasDefaultWebhook = false, onClos
             <input
               id="rule-drop"
               type="number"
-              step="0.1"
+              step="0.01"
               min="0"
               max="100"
               value={minDropPercent}
