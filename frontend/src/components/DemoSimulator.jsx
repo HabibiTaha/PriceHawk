@@ -23,6 +23,35 @@ function findLinkedWatch(watches, slug) {
   });
 }
 
+function computeScenarioPrice(watch, preferredPrice, extraMargin = 15) {
+  if (!watch?.rule) return preferredPrice;
+
+  const ceilings = [];
+  if (typeof watch.rule.targetPrice === 'number' && Number.isFinite(watch.rule.targetPrice)) {
+    ceilings.push(watch.rule.targetPrice);
+  }
+  if (
+    typeof watch.rule.minDropPercent === 'number' &&
+    Number.isFinite(watch.rule.minDropPercent) &&
+    watch.baselinePrice > 0
+  ) {
+    ceilings.push(watch.baselinePrice * (1 - watch.rule.minDropPercent / 100));
+  }
+
+  if (ceilings.length === 0) return preferredPrice;
+
+  const maxAllowed = Math.min(...ceilings);
+  if (preferredPrice <= maxAllowed - 0.05) {
+    return preferredPrice;
+  }
+
+  const discounted = Math.max(1, maxAllowed - extraMargin);
+  return Math.max(
+    0.01,
+    Math.min(Number((maxAllowed - 0.01).toFixed(2)), Number((Math.floor(discounted) + 0.99).toFixed(2)))
+  );
+}
+
 const EMPTY_CREATE_FORM = {
   title: '',
   price: '129.99',
@@ -187,6 +216,11 @@ export function DemoSimulator({
   }
 
   const isDisabled = busy || localBusy;
+  const gpuWatch = findLinkedWatch(watches, 'gpu-rtx-4070');
+  const keychronWatch = findLinkedWatch(watches, 'keychron-q1-pro');
+  const gpuFlashDropPrice = computeScenarioPrice(gpuWatch, 519.99, 15);
+  const gpuRefurbPrice = computeScenarioPrice(gpuWatch, 489.99, 35);
+  const keychronRestockPrice = computeScenarioPrice(keychronWatch, 169.0, 10);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -581,7 +615,7 @@ export function DemoSimulator({
           <div>
             <h3>Refurbished Listing Filter</h3>
             <p>
-              Drops the RTX 4070 Super to <strong>$489.99</strong> while adding{' '}
+              Drops the RTX 4070 Super to <strong>${gpuRefurbPrice.toFixed(2)}</strong> while adding{' '}
               <em>Refurbished</em> to the title so the exclusion rule blocks the alert.
             </p>
           </div>
@@ -593,7 +627,7 @@ export function DemoSimulator({
               onClick={() =>
                 runAndRefresh('gpu-rtx-4070', {
                   title: 'NVIDIA GeForce RTX 4070 Super 12GB (Refurbished)',
-                  price: 489.99,
+                  price: gpuRefurbPrice,
                   inStock: true
                 })
               }
@@ -609,7 +643,7 @@ export function DemoSimulator({
             <h3>Flash Price Drop</h3>
             <p>
               Sets the RTX 4070 Super back to a new retail listing at{' '}
-              <strong>$519.99</strong>, matching the target rule and sending a Discord embed.
+              <strong>${gpuFlashDropPrice.toFixed(2)}</strong>, matching the target rule and sending a Discord embed.
             </p>
           </div>
           <div>
@@ -620,7 +654,7 @@ export function DemoSimulator({
               onClick={() =>
                 runAndRefresh('gpu-rtx-4070', {
                   title: 'NVIDIA GeForce RTX 4070 Super 12GB',
-                  price: 519.99,
+                  price: gpuFlashDropPrice,
                   inStock: true
                 })
               }
@@ -636,7 +670,7 @@ export function DemoSimulator({
             <h3>Inventory Restock</h3>
             <p>
               Marks the Keychron Q1 Pro keyboard as <strong>In Stock</strong> at{' '}
-              <strong>$169.00</strong> to trigger a restock and discount alert.
+              <strong>${keychronRestockPrice.toFixed(2)}</strong> to trigger a restock and discount alert.
             </p>
           </div>
           <div>
@@ -647,7 +681,7 @@ export function DemoSimulator({
               onClick={() =>
                 runAndRefresh('keychron-q1-pro', {
                   title: 'Keychron Q1 Pro Wireless Mechanical Keyboard',
-                  price: 169.0,
+                  price: keychronRestockPrice,
                   inStock: true
                 })
               }
