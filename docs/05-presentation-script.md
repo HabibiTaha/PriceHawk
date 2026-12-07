@@ -1,6 +1,6 @@
 # PriceHawk Presentation Script (13.5 Minutes)
 
-Google Slides Deck: https://docs.google.com/presentation/d/1U6N1cfDzHxyWgzysnIMY5LT69apAyZ176SP17Jx1MTU/edit  
+Google Slides Deck: https://docs.google.com/presentation/d/1eEPxt63WtOtyxoKBCDINLFvoE-UYXE11YGguZgUu2ps/edit  
 Speakers: Abdurahman Hassan (~4.5 min), Taha Gillani (~4.5 min), Zain Naeem (~4.5 min)
 
 ---
@@ -18,17 +18,20 @@ Speakers: Abdurahman Hassan (~4.5 min), Taha Gillani (~4.5 min), Zain Naeem (~4.
 >
 > To address that, our functional requirements cover watch CRUD, Chart.js price history, compound price/stock/keyword rules, and Discord embeds. Non-functionally, we enforce per-domain rate limits, HTTP 429 retry backoff, and alert cooldowns. Out-of-scope boundaries stay strict: no checkout bots, no CAPTCHA bypassing, and no native mobile binaries."
 
-### Slide 4 — 3. System Design: Architecture (`2:30 - 3:35`)
-> "Our architecture follows Sommerville's service-oriented design from Chapter 18 and reliability controls from Chapter 14 across four decoupled layers: the React UI, an Express REST API backed by Prisma and SQLite, a `node-cron` worker routing URLs through modular site adapters, and the Discord alert pipeline."
+### Slide 4 — 3. System Design: Architecture (`2:30 - 3:20`)
+> "Our architecture follows Sommerville's service-oriented design from Chapter 18 and reliability controls from Chapter 14 across four decoupled layers shown here: the React dashboard, the Express API and SQLite/Prisma store, the `node-cron` worker routing URLs through our modular adapters, and the Rule Engine feeding Discord webhooks."
 
-### Slide 5 — 3. System Design: UML & Data Model (`3:35 - 4:30`)
-> "On the UML side, `ScraperWorker` throttles requests through `RateLimiter`, extracts product data via `JsonLdAdapter`, `HtmlAdapter`, or `MockAdapter`, validates predicates in `RuleEngine`, and hands matches to `DiscordNotifier`. Our Prisma schema connects `Watch` 1-to-1 with `Rule`, and 1-to-many with `PriceSnapshot` and `AlertLog` to power charts and cooldown checks. Now Taha will show the working prototype."
+### Slide 5 — 3. System Design: UML Use Case & Class (`3:20 - 4:00`)
+> "On the left is our Use Case diagram showing the six core user and worker actions. On the right is the Class diagram: `ScraperWorker` throttles requests through `RateLimiter`, extracts product data via `JsonLdAdapter`, `HtmlAdapter`, or `MockAdapter`, and normalizes prices before evaluation."
+
+### Slide 6 — 3. System Design: Sequence & Data Model (`4:00 - 4:30`)
+> "On the left is the runtime sequence from polling a URL to checking cooldowns and posting a Discord embed. On the right is our Prisma ER schema connecting `Watch` 1-to-1 with `Rule` and 1-to-many with `PriceSnapshot` and `AlertLog`. Now Taha will show the working prototype."
 
 ---
 
 ## Speaker 2: Taha Gillani (~4.5 Minutes)
 
-### Slide 6 — 4. Demo of Working Prototype (`4:30 - 9:00`)
+### Slide 7 — 4. Demo of Working Prototype (`4:30 - 9:00`)
 *[Switch screen to `http://localhost:5173/` side-by-side with your Discord channel.]*
 
 > - **Step 01 — Tracked Products and Test Alert (`~1:00`):**
@@ -44,14 +47,14 @@ Speakers: Abdurahman Hassan (~4.5 min), Taha Gillani (~4.5 min), Zain Naeem (~4.
 
 ## Speaker 3: Zain Naeem (~4.5 Minutes)
 
-### Slide 7 — 5. Challenges and Solutions (`9:00 - 10:30`)
+### Slide 8 — 5. Challenges and Solutions (`9:00 - 10:30`)
 > "Thanks Taha. We ran into three main engineering challenges:
 > 1. **Anti-Bot Walls:** Live retail sites change markup and block automated test runs, so we built an in-process Mock Storefront alongside our JSON-LD and CSS adapters for repeatable tests and demos.
 > 2. **Alert Fatigue:** Minute-by-minute polling would spam Discord on the same deal, which we solved by combining negative keyword filtering with `AlertLog` cooldown gating.
 > 3. **429s and Proxies:** Burst requests cause HTTP 429 errors, and in proxied environments Axios routed `localhost` through `http_proxy`. Exponential backoff retries and a loopback proxy bypass resolved both."
 
-### Slide 8 — 6. Testing Summary (`10:30 - 12:15`)
+### Slide 9 — 6. Testing Summary (`10:30 - 12:15`)
 > "For verification, all 24 Jest unit and integration tests across 5 suites pass, with 87.1% coverage across core services (`priceNormalizer`, `ruleEngine`, `rateLimiter`, and `notifier`), zero ESLint errors or warnings, and a clean Vite production build. Our Supertest integration suite verifies the full flow end to end against a live HTTP test server: blocking a refurbished trap, recovering from a simulated HTTP 429, sending the Discord embed once, and suppressing a duplicate check inside the cooldown window."
 
-### Slide 9 — 7. Future Work (`12:15 - 13:30`)
-> "Looking ahead, because our notifier and storage layers are modular, we can extend PriceHawk with Slack, email, and mobile push channels, migrate Prisma from SQLite to PostgreSQL with distributed Redis/BullMQ workers, and add user accounts with saved rule presets. Thank you everyone—happy to take any questions."
+### Slide 10 — 7. Future Work (`12:15 - 13:30`)
+> "Looking ahead, our main next step is getting PriceHawk working reliably with live real-time retail sites using proper bot-mitigation workarounds and authorized feeds, alongside migrating Prisma to PostgreSQL with distributed Redis/BullMQ workers and adding user accounts with saved rule presets. Thank you everyone—happy to take any questions."

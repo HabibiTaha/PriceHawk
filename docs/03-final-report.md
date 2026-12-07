@@ -50,7 +50,7 @@ Sharing one root ESLint config (`eslint.config.mjs`) and unified `npm run dev` /
 
 ## 5. Future Improvements
 
+- Extend scraping support to live real-time retail sites using authorized APIs or bot-mitigation workarounds (such as headless browser rendering or partner feeds).
 - Add Slack webhook, SMTP email, and mobile push adapters behind a common notification interface in `notifier.js`.
 - Switch Prisma from SQLite to PostgreSQL and run `scraperWorker.js` as a separate queue-backed worker (e.g., Redis/BullMQ) for higher polling volume.
-- Add retailer-specific adapters and RSS/sitemap feed discovery for more open e-commerce sites.
 - Add user authentication and per-user saved rule presets.

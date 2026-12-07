@@ -1,7 +1,7 @@
 # PriceHawk Presentation and Demo Guide (CPSC 3720)
 
 Format: 12 to 15 minutes total, minimum 3 minutes per member (Abdurahman Hassan, Taha Gillani, Zain Naeem)  
-Google Slides Deck: https://docs.google.com/presentation/d/1U6N1cfDzHxyWgzysnIMY5LT69apAyZ176SP17Jx1MTU/edit  
+Google Slides Deck: https://docs.google.com/presentation/d/1eEPxt63WtOtyxoKBCDINLFvoE-UYXE11YGguZgUu2ps/edit  
 Full Speaker Script: [05-presentation-script.md](./05-presentation-script.md)
 
 ---
@@ -9,14 +9,15 @@ Full Speaker Script: [05-presentation-script.md](./05-presentation-script.md)
 ## 1. Slide Structure (Mapped to CPSC 3720 Rubric)
 
 - Title Slide: `PriceHawk`
-- Slide 2 — `1. Project Overview`
+- Slide 2 — `1. Project Overview` (with live dashboard preview)
 - Slide 3 — `2. Problem Statement & Requirements`
-- Slide 4 — `3. System Design — Architecture`
-- Slide 5 — `3. System Design — UML & Data Model`
-- Slide 6 — `4. Demo of Working Prototype`
-- Slide 7 — `5. Challenges and Solutions`
-- Slide 8 — `6. Testing Summary`
-- Slide 9 — `7. Future Work`
+- Slide 4 — `3. System Design — Architecture` (Architecture diagram)
+- Slide 5 — `3. System Design — UML Use Case & Class` (Use Case & Class diagrams)
+- Slide 6 — `3. System Design — Sequence & Data Model` (Sequence & Prisma ER diagrams)
+- Slide 7 — `4. Demo of Working Prototype` (4 demo steps + dashboard preview)
+- Slide 8 — `5. Challenges and Solutions`
+- Slide 9 — `6. Testing Summary`
+- Slide 10 — `7. Future Work` (including live real-time sites & bot workaround)
 
 ---
 
