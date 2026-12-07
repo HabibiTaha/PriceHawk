@@ -1,33 +1,43 @@
 # PriceHawk Presentation and Demo Guide (CPSC 3720)
 
 Format: 12 to 15 minutes total, minimum 3 minutes per member (Abdurahman Hassan, Taha Gillani, Zain Naeem)  
-Google Slides Deck: https://docs.google.com/presentation/d/120cdDYFWfyBzLi65O7yJk20_zDwICgzkDfFXSQKXh1k/edit  
+Google Slides Deck: https://docs.google.com/presentation/d/1U6N1cfDzHxyWgzysnIMY5LT69apAyZ176SP17Jx1MTU/edit  
 Full Speaker Script: [05-presentation-script.md](./05-presentation-script.md)
 
 ---
 
-## 1. Team Speaking Split (~13.5 Minutes Total)
+## 1. Slide Structure (Mapped to CPSC 3720 Rubric)
 
-### Speaker 1: Abdurahman Hassan (~4.5 min) — Overview, Problem, and Architecture
-- Cover the problem statement (manual page refreshing, missed restocks, noisy alerts on refurbished listings, lack of Discord automation) and clear scope boundaries (no checkout bots or CAPTCHA bypassing).
-- Walk through the 4-layer architecture and Prisma relational schema (`Watch`, `Rule`, `PriceSnapshot`, `AlertLog`) from `docs/01-design-documentation.md`, referencing Sommerville Ch. 14 and Ch. 18.
+- Title Slide: `PriceHawk`
+- Slide 2 — `1. Project Overview`
+- Slide 3 — `2. Problem Statement & Requirements`
+- Slide 4 — `3. System Design — Architecture`
+- Slide 5 — `3. System Design — UML & Data Model`
+- Slide 6 — `4. Demo of Working Prototype`
+- Slide 7 — `5. Challenges and Solutions`
+- Slide 8 — `6. Testing Summary`
+- Slide 9 — `7. Future Work`
 
-### Speaker 2: Taha Gillani (~4.5 min) — Rule Filtering and Live Prototype Demo
-- Explain compound rule evaluation, cooldown gating, and HTTP 429 exponential backoff.
+---
+
+## 2. Team Speaking Split (~13.5 Minutes Total)
+
+### Speaker 1: Abdurahman Hassan (~4.5 min) — Sections 1 to 3
+- Cover **1. Project Overview**, **2. Problem Statement & Requirements** (functional, reliability, and out-of-scope boundaries), and **3. System Design** (4-layer architecture, UML classes/sequence flow, and Prisma relational schema).
+
+### Speaker 2: Taha Gillani (~4.5 min) — Section 4 (Live Prototype Demo)
 - Demo `http://localhost:5173/` side-by-side with Discord:
   1. On **Tracked Products**, inspect the RTX 4070 Super price history chart and **Edit Rule** settings, then click **Test Discord Alert**.
   2. Open **Test Storefront** and click **Simulate Refurbished Listing** (`$489.99`) to show the exclusion filter blocking the false positive.
   3. Click **Simulate Price Drop** (`$519.99`) to trigger a live Discord embed and watch the Chart.js curve update below the dashed red target line.
   4. Click **Check Price** again on **Tracked Products** to show `Cooldown` suppression in **Alert History**, then trigger **Simulate Restock** (`$169.00`) and **Simulate Rate Limit** (`HTTP 429` retry recovery).
 
-### Speaker 3: Zain Naeem (~4.5 min) — Challenges, Testing, and Future Work
-- Discuss how the local Mock Storefront solved anti-bot test flakiness, how `AlertLog` cooldown checks prevent spam, and how loopback proxy handling was fixed during integration testing.
-- Present Jest unit/integration test results, coverage, and ESLint/Vite build verification from `docs/02-testing-evaluation.md`.
-- Wrap up with future work (additional notification channels, PostgreSQL + Redis/BullMQ workers, user accounts) and Q&A.
+### Speaker 3: Zain Naeem (~4.5 min) — Sections 5 to 7
+- Cover **5. Challenges and Solutions** (anti-bot walls, alert fatigue, HTTP 429s and loopback proxy fix), **6. Testing Summary** (`24/24` Jest tests, `87.1%` core services coverage, `0` ESLint errors), and **7. Future Work**.
 
 ---
 
-## 2. Pre-Demo Checklist (10 Minutes Before Class)
+## 3. Pre-Demo Checklist (10 Minutes Before Class)
 
 1. Reset SQLite so **Alert History** starts clean:
    ```powershell
