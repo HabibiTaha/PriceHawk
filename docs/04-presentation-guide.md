@@ -1,7 +1,8 @@
 # PriceHawk — In-Class Presentation & Live Demo Guide (CPSC 3720)
 
 **Format:** 12–15 Minutes Total • **Minimum 3 Minutes Per Member** (Abdurahman Hassan, Taha Gillani, Zain Naeem)  
-**Slide Deck:** https://docs.google.com/presentation/d/1dtWUWH-3_eqz-xkmDlEeLtk9bbJt9eNQg67GtaJPSP8/edit  
+**Slide Deck:** https://docs.google.com/presentation/d/120cdDYFWfyBzLi65O7yJk20_zDwICgzkDfFXSQKXh1k/edit  
+**Full Speaker Script:** [05-presentation-script.md](./05-presentation-script.md)  
 **Rubric Weight:** 5% (Organization 1%, Technical Explanation 1%, Demo Quality 1%, Individual Participation 1%, Delivery/Engagement/Timing 1%)
 
 ---
