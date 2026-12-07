@@ -124,6 +124,10 @@ describe('Integration: Price Drop -> Rule Engine -> Discord Webhook & Cooldown',
     expect(alertsRes.status).toBe(200);
     expect(alertsRes.body.alerts.length).toBeGreaterThanOrEqual(2);
 
+    const configRes = await request(app).get('/api/alerts/config');
+    expect(configRes.status).toBe(200);
+    expect(typeof configRes.body.hasDefaultWebhook).toBe('boolean');
+
     const healthRes = await request(app).get('/api/worker/health');
     expect(healthRes.status).toBe(200);
     expect(healthRes.body.worker.totalPolled).toBeGreaterThanOrEqual(3);

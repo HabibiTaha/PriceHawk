@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 
-export function WatchFormModal({ initialWatch, onClose, onSave }) {
+const SAVED_WEBHOOK_KEY = 'pricehawk_default_webhook';
+
+export function WatchFormModal({ initialWatch, hasDefaultWebhook = false, onClose, onSave }) {
   const initialRule = initialWatch?.rule || {};
   const [url, setUrl] = useState(
     initialWatch?.url || 'http://localhost:4000/mock-store/products/gpu-rtx-4070'
@@ -18,7 +20,13 @@ export function WatchFormModal({ initialWatch, onClose, onSave }) {
     initialRule.requireInStock !== undefined ? initialRule.requireInStock : true
   );
   const [cooldownMinutes, setCooldownMinutes] = useState(initialRule.cooldownMinutes ?? 30);
-  const [discordWebhookUrl, setDiscordWebhookUrl] = useState(initialRule.discordWebhookUrl || '');
+  const [discordWebhookUrl, setDiscordWebhookUrl] = useState(() => {
+    if (initialRule.discordWebhookUrl) return initialRule.discordWebhookUrl;
+    if (!initialWatch) {
+      return localStorage.getItem(SAVED_WEBHOOK_KEY) || '';
+    }
+    return '';
+  });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -56,6 +64,11 @@ export function WatchFormModal({ initialWatch, onClose, onSave }) {
       ? [...keywords, keywordDraft.trim()]
       : keywords;
 
+    const trimmedWebhook = discordWebhookUrl.trim();
+    if (trimmedWebhook) {
+      localStorage.setItem(SAVED_WEBHOOK_KEY, trimmedWebhook);
+    }
+
     try {
       await onSave({
         url,
@@ -67,7 +80,7 @@ export function WatchFormModal({ initialWatch, onClose, onSave }) {
           negativeKeywords: finalKeywords,
           requireInStock,
           cooldownMinutes: Number(cooldownMinutes || 0),
-          discordWebhookUrl: discordWebhookUrl.trim() || null
+          discordWebhookUrl: trimmedWebhook || null
         }
       });
       onClose();
@@ -230,13 +243,19 @@ export function WatchFormModal({ initialWatch, onClose, onSave }) {
           </div>
 
           <div className="field full">
-            <label htmlFor="rule-webhook">Discord Webhook URL</label>
+            <label htmlFor="rule-webhook">
+              Discord Webhook URL{hasDefaultWebhook ? ' (optional — default webhook active)' : ''}
+            </label>
             <input
               id="rule-webhook"
               type="url"
               value={discordWebhookUrl}
               onChange={(e) => setDiscordWebhookUrl(e.target.value)}
-              placeholder="https://discord.com/api/webhooks/..."
+              placeholder={
+                hasDefaultWebhook
+                  ? 'Using default server webhook automatically (or paste a custom URL)'
+                  : 'https://discord.com/api/webhooks/...'
+              }
             />
           </div>
 

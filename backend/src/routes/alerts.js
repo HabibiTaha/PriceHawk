@@ -8,6 +8,12 @@ const { sendTestWebhook } = require('../services/notifier');
 function createAlertsRouter() {
   const router = express.Router();
 
+  // Check whether a default server Discord webhook is configured in .env
+  router.get('/config', (_req, res) => {
+    const hasDefaultWebhook = Boolean((process.env.DISCORD_WEBHOOK_URL || '').trim());
+    res.json({ hasDefaultWebhook });
+  });
+
   // Fetch recent alert logs with associated watch title
   router.get('/', async (req, res, next) => {
     try {

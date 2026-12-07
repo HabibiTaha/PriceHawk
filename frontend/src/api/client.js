@@ -33,6 +33,7 @@ export const api = {
     request(`/api/watches/${id}`, { method: 'DELETE' }),
 
   getAlerts: () => request('/api/alerts'),
+  getAlertConfig: () => request('/api/alerts/config'),
   testDiscordWebhook: (watchId, webhookUrl) =>
     request('/api/alerts/test', {
       method: 'POST',

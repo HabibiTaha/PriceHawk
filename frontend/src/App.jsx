@@ -29,6 +29,7 @@ export default function App() {
   const [selectedWatchId, setSelectedWatchId] = useState(null);
   const [selectedWatchDetail, setSelectedWatchDetail] = useState(null);
   const [alerts, setAlerts] = useState([]);
+  const [hasDefaultWebhook, setHasDefaultWebhook] = useState(false);
   const [lastUpdated, setLastUpdated] = useState('Just now');
   const [modalWatch, setModalWatch] = useState(undefined);
   const [busy, setBusy] = useState(false);
@@ -46,14 +47,16 @@ export default function App() {
   }, [toast]);
 
   const loadDashboard = useCallback(async () => {
-    const [watchesRes, alertsRes] = await Promise.all([
+    const [watchesRes, alertsRes, configRes] = await Promise.all([
       api.getWatches(),
-      api.getAlerts()
+      api.getAlerts(),
+      api.getAlertConfig().catch(() => ({ hasDefaultWebhook: false }))
     ]);
 
     const list = watchesRes.watches || [];
     setWatches(list);
     setAlerts(alertsRes.alerts || []);
+    setHasDefaultWebhook(Boolean(configRes?.hasDefaultWebhook));
     setLastUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
 
     setSelectedWatchId((prev) => {
@@ -273,6 +276,7 @@ export default function App() {
       {modalWatch !== undefined && (
         <WatchFormModal
           initialWatch={modalWatch}
+          hasDefaultWebhook={hasDefaultWebhook}
           onClose={() => setModalWatch(undefined)}
           onSave={handleSaveWatch}
         />
