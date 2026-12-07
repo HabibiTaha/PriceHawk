@@ -201,6 +201,8 @@ function createWatchesRouter(worker) {
           ...(urlChanged
             ? {
                 currentPrice: nextBaseline,
+                seller: null,
+                inStock: false,
                 lastError: null,
                 consecutiveFailures: 0
               }

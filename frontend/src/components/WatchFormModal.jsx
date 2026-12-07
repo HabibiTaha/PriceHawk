@@ -161,9 +161,10 @@ export function WatchFormModal({ initialWatch, hasDefaultWebhook = false, onClos
                     className="btn btn-sm"
                     style={{ height: '24px', fontSize: '0.73rem', padding: '0 8px' }}
                     onClick={() => {
+                      const wasSample = SAMPLE_PRODUCTS.some((s) => s.name === productName);
                       setUrl(item.url);
-                      if (!productName) setProductName(item.name);
-                      if (baselinePrice === '') setBaselinePrice(String(item.price));
+                      if (!productName || wasSample) setProductName(item.name);
+                      if (baselinePrice === '' || wasSample) setBaselinePrice(String(item.price));
                     }}
                   >
                     {item.label}
