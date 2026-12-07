@@ -22,13 +22,20 @@ describe('Discord Notifier', () => {
     const payload = buildDiscordEmbed(
       watch,
       { title: 'RTX 4070 Super', price: 519.99, inStock: true, seller: 'TechDirect' },
-      { dropPercent: 13.33, summary: 'Matched rule' }
+      {
+        eventType: 'PRICE_DROP',
+        dropPercent: 13.33,
+        summary: 'Dropped $80.00 (13.3% off) from $599.99 to $519.99.'
+      }
     );
 
     expect(payload.username).toBe('PriceHawk Monitor');
     expect(payload.embeds).toHaveLength(1);
+    expect(payload.embeds[0].title).toBe('Price Drop (-13.3%): RTX 4070 Super');
+    expect(payload.embeds[0].description).toBe('Dropped $80.00 (13.3% off) from $599.99 to $519.99.');
     expect(payload.embeds[0].fields[0].value).toBe('$519.99');
     expect(payload.embeds[0].fields[2].value).toBe('13.3%');
+    expect(payload.embeds[0].fields[5]).toEqual({ name: 'You Save', value: '$80.00', inline: true });
   });
 
   test('sendWebhookWithRetry retries on HTTP 429 and succeeds', async () => {

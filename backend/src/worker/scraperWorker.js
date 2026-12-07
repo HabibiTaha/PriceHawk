@@ -64,6 +64,11 @@ class ScraperWorker {
         }
       });
 
+      const previousState = {
+        previousPrice: watch.currentPrice ?? watch.baselinePrice,
+        wasOutOfStock: watch.lastCheckedAt != null && !watch.inStock
+      };
+
       const updatedWatch = await this.prisma.watch.update({
         where: { id: watch.id },
         data: {
@@ -78,7 +83,7 @@ class ScraperWorker {
         include: { rule: true }
       });
 
-      const evalResult = evaluateRule(extracted, updatedWatch, updatedWatch.rule);
+      const evalResult = evaluateRule(extracted, updatedWatch, updatedWatch.rule, previousState);
       let alertLog = null;
 
       if (evalResult.matched) {

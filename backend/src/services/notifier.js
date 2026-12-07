@@ -47,47 +47,75 @@ async function isInCooldown(prismaClient, watchId, cooldownMinutes, cooldownRese
  * @param {{ isTest?: boolean }} [options]
  * @returns {object}
  */
+function formatEmbedTitle(baseTitle, evalResult, isTest) {
+  if (isTest) return `[TEST] ${baseTitle}`;
+  const pct = Number(evalResult?.dropPercent || 0).toFixed(1);
+  if (evalResult?.eventType === 'RESTOCK_AND_DROP') {
+    return `Back in Stock + ${pct}% Off: ${baseTitle}`;
+  }
+  if (evalResult?.eventType === 'RESTOCK') {
+    return `Back in Stock: ${baseTitle}`;
+  }
+  if (evalResult?.eventType === 'PRICE_DROP') {
+    return `Price Drop (-${pct}%): ${baseTitle}`;
+  }
+  return `Deal Alert: ${baseTitle}`;
+}
+
 function buildDiscordEmbed(watch, snapshot, evalResult, { isTest = false } = {}) {
-  const titlePrefix = isTest ? '[TEST] ' : '';
+  const baseTitle = snapshot.title || watch.productName;
+  const currentPrice = Number(snapshot.price ?? watch.currentPrice ?? watch.baselinePrice);
+  const baselinePrice = Number(watch.baselinePrice);
+  const savings = Math.max(0, baselinePrice - currentPrice);
   const description = isTest
-    ? 'PriceHawk Discord webhook verification succeeded.'
+    ? 'Discord webhook connected and ready to deliver PriceHawk alerts.'
     : evalResult.summary;
+
+  const fields = [
+    {
+      name: 'Current Price',
+      value: `$${currentPrice.toFixed(2)}`,
+      inline: true
+    },
+    {
+      name: 'Baseline Price',
+      value: `$${baselinePrice.toFixed(2)}`,
+      inline: true
+    },
+    {
+      name: 'Discount',
+      value: `${Number(evalResult?.dropPercent || 0).toFixed(1)}%`,
+      inline: true
+    },
+    {
+      name: 'Stock Status',
+      value: snapshot.inStock ? 'In Stock' : 'Out of Stock',
+      inline: true
+    },
+    {
+      name: 'Seller',
+      value: snapshot.seller || watch.seller || 'Unknown',
+      inline: true
+    }
+  ];
+
+  if (!isTest && savings > 0.005) {
+    fields.push({
+      name: 'You Save',
+      value: `$${savings.toFixed(2)}`,
+      inline: true
+    });
+  }
 
   return {
     username: 'PriceHawk Monitor',
     embeds: [
       {
-        title: `${titlePrefix}${snapshot.title || watch.productName}`,
+        title: formatEmbedTitle(baseTitle, evalResult, isTest),
         url: watch.url,
         description,
         color: isTest ? 0x5865f2 : 0x10b981,
-        fields: [
-          {
-            name: 'Current Price',
-            value: `$${Number(snapshot.price ?? watch.currentPrice ?? watch.baselinePrice).toFixed(2)}`,
-            inline: true
-          },
-          {
-            name: 'Baseline Price',
-            value: `$${Number(watch.baselinePrice).toFixed(2)}`,
-            inline: true
-          },
-          {
-            name: 'Discount',
-            value: `${Number(evalResult?.dropPercent || 0).toFixed(1)}%`,
-            inline: true
-          },
-          {
-            name: 'Stock Status',
-            value: snapshot.inStock ? 'In Stock' : 'Out of Stock',
-            inline: true
-          },
-          {
-            name: 'Seller',
-            value: snapshot.seller || watch.seller || 'Unknown',
-            inline: true
-          }
-        ],
+        fields,
         footer: {
           text: 'PriceHawk • CPSC 3720'
         },
@@ -188,7 +216,7 @@ async function dispatchAlert({ prismaClient, watch, snapshot, rule, evalResult, 
         watchId: watch.id,
         channel: 'DISCORD',
         status: 'SENT',
-        message: `Discord embed sent: ${evalResult.summary}`,
+        message: evalResult.summary,
         triggeredPrice: snapshot.price,
         dropPercent: evalResult.dropPercent
       }

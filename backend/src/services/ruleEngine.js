@@ -30,6 +30,58 @@ function parseNegativeKeywords(rawKeywords) {
     .filter(Boolean);
 }
 
+function buildMatchSummary({ snapshot, watch, rule, dropPercent, previousPrice, wasOutOfStock }) {
+  const current = `$${snapshot.price.toFixed(2)}`;
+  const baseline = `$${watch.baselinePrice.toFixed(2)}`;
+  const savings = Math.max(0, watch.baselinePrice - snapshot.price);
+  const recentDrop =
+    typeof previousPrice === 'number' && Number.isFinite(previousPrice) && previousPrice > snapshot.price
+      ? previousPrice - snapshot.price
+      : 0;
+  const hasTarget = typeof rule.targetPrice === 'number' && Number.isFinite(rule.targetPrice);
+
+  if (wasOutOfStock && snapshot.inStock && savings > 0.005) {
+    return {
+      eventType: 'RESTOCK_AND_DROP',
+      summary: `Back in stock! Price also dropped $${savings.toFixed(2)} (${dropPercent.toFixed(1)}% off) from ${baseline} to ${current}.`
+    };
+  }
+
+  if (wasOutOfStock && snapshot.inStock) {
+    return {
+      eventType: 'RESTOCK',
+      summary: `Back in stock at ${current} (previously out of stock).`
+    };
+  }
+
+  if (savings > 0.005) {
+    const targetNote = hasTarget && snapshot.price <= rule.targetPrice
+      ? `, hitting your $${rule.targetPrice.toFixed(2)} target`
+      : '';
+    const recentNote =
+      recentDrop > 0.005 && Math.abs(previousPrice - watch.baselinePrice) > 0.01
+        ? ` (down $${recentDrop.toFixed(2)} from $${previousPrice.toFixed(2)})`
+        : '';
+
+    return {
+      eventType: 'PRICE_DROP',
+      summary: `Dropped $${savings.toFixed(2)} (${dropPercent.toFixed(1)}% off) from ${baseline} to ${current}${recentNote}${targetNote}.`
+    };
+  }
+
+  if (hasTarget && snapshot.price <= rule.targetPrice) {
+    return {
+      eventType: 'TARGET_MET',
+      summary: `Available at ${current}, meeting your $${rule.targetPrice.toFixed(2)} target.`
+    };
+  }
+
+  return {
+    eventType: 'TARGET_MET',
+    summary: `In stock now at ${current}.`
+  };
+}
+
 /**
  * Evaluates an extracted product snapshot against a Watch's compound alert Rule.
  * All configured conditions combine using logical AND.
@@ -42,12 +94,14 @@ function parseNegativeKeywords(rawKeywords) {
  *   negativeKeywords?: string|string[],
  *   requireInStock?: boolean
  * }} rule
- * @returns {{ matched: boolean, dropPercent: number, reasons: string[], summary: string }}
+ * @param {{ previousPrice?: number|null, wasOutOfStock?: boolean }} [previousState]
+ * @returns {{ matched: boolean, eventType: string|null, dropPercent: number, reasons: string[], summary: string }}
  */
-function evaluateRule(snapshot, watch, rule) {
+function evaluateRule(snapshot, watch, rule, previousState = {}) {
   if (!rule) {
     return {
       matched: false,
+      eventType: null,
       dropPercent: 0,
       reasons: ['No alert rule configured for this watch.'],
       summary: 'No rule configured'
@@ -93,12 +147,20 @@ function evaluateRule(snapshot, watch, rule) {
   }
 
   const matched = reasons.length === 0;
-  const summary = matched
-    ? `Matched rule at $${snapshot.price.toFixed(2)} (-${dropPercent.toFixed(1)}% vs $${watch.baselinePrice.toFixed(2)})`
-    : reasons.join(' ');
+  const { eventType, summary } = matched
+    ? buildMatchSummary({
+        snapshot,
+        watch,
+        rule,
+        dropPercent,
+        previousPrice: previousState.previousPrice,
+        wasOutOfStock: Boolean(previousState.wasOutOfStock)
+      })
+    : { eventType: null, summary: reasons.join(' ') };
 
   return {
     matched,
+    eventType,
     dropPercent,
     reasons,
     summary

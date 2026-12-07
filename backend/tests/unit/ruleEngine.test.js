@@ -22,8 +22,30 @@ describe('ruleEngine', () => {
     );
 
     expect(result.matched).toBe(true);
+    expect(result.eventType).toBe('PRICE_DROP');
     expect(result.dropPercent).toBeGreaterThan(13);
+    expect(result.summary).toMatch(/Dropped \$80\.00 \(13\.3% off\) from \$599\.99 to \$519\.99/);
+    expect(result.summary).not.toMatch(/Matched rule/);
     expect(result.reasons).toHaveLength(0);
+  });
+
+  test('describes back-in-stock transition plus price drop naturally', () => {
+    const result = evaluateRule(
+      {
+        title: 'Keychron Q1 Pro Wireless Mechanical Keyboard',
+        price: 169.0,
+        inStock: true
+      },
+      { baselinePrice: 199.0 },
+      { targetPrice: 179.0, requireInStock: true },
+      { previousPrice: 199.0, wasOutOfStock: true }
+    );
+
+    expect(result.matched).toBe(true);
+    expect(result.eventType).toBe('RESTOCK_AND_DROP');
+    expect(result.summary).toBe(
+      'Back in stock! Price also dropped $30.00 (15.1% off) from $199.00 to $169.00.'
+    );
   });
 
   test('rejects listing containing excluded keyword even when price is low', () => {
