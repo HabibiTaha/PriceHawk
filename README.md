@@ -68,5 +68,5 @@ npm run build
 PriceHawk/
 ├── backend/       Express API, Prisma schema, adapters, rule engine, worker, Jest tests
 ├── frontend/      React 19 + Vite dashboard (Tracked Products, Alert History, Test Storefront)
-└── docs/          Design documentation, mockups, test report, final report, presentation script
+└── docs/          Design documentation, mockups, test report, and final report (Markdown + DOCX)
 ```
