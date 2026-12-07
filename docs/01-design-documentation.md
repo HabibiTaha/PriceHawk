@@ -1,18 +1,15 @@
-# PriceHawk Design Documentation (CPSC 3720)
+# PriceHawk Design Documentation
 
-Authors: Abdurahman Hassan, Taha Gillani, Zain Naeem  
-Course: CPSC 3720 (Software Engineering)
+Course: CPSC 3720  
+Team: Abdurahman Hassan, Taha Gillani, Zain Naeem
 
 ---
 
 ## 1. System Architecture
 
-PriceHawk uses a layered, service-oriented design (Sommerville Ch. 18) combined with fault-tolerant scraping and alerting controls (Sommerville Ch. 14). Four parts separate the user interface, API and storage, scheduled scraping, and alert delivery:
+PriceHawk is split into four separate parts so the user interface, database API, background scraper, and Discord alerting logic stay decoupled (Sommerville Ch. 18), while rate limiting and retry handling keep polling reliable (Sommerville Ch. 14).
 
-1. **Web Dashboard (React 19, Vite, Chart.js):** Split into three views: **Tracked Products** (product list with search and status filters, price history chart, rule summary, and quick actions), **Alert History** (log of sent alerts, previews, failures, and cooldown suppressions), and **Test Storefront** (controls for testing price drops, restocks, keyword filters, and HTTP 429 retries).
-2. **REST API (Express.js):** Validates watch and rule inputs, serves snapshot history and alert logs, exposes manual price checks and test-alert endpoints, and hosts the local `/mock-store` HTML pages.
-3. **Scraper Worker (`node-cron` and site adapters):** Polls active watches on a schedule with per-domain rate limiting and random jitter. Routes each URL to `MockAdapter`, `JsonLdAdapter`, or `HtmlAdapter`, then normalizes title, price, stock status, and seller name.
-4. **Rule Engine and Discord Notifier:** Evaluates compound rules (in-stock check, excluded keywords, target price cap, minimum discount percentage), checks recent alert history for cooldowns, and posts Discord webhook embeds with exponential backoff retries.
+The React 19 dashboard (built with Vite and Chart.js) has three views: Tracked Products, Alert History, and Test Storefront. It talks to an Express REST API backed by SQLite and Prisma ORM. On the background side, a `node-cron` worker polls active watches through modular adapters (`JsonLdAdapter`, `HtmlAdapter`, and `MockAdapter`), passes extracted product data to the rule evaluator, and sends Discord webhook embeds when rules match outside the cooldown window.
 
 ```mermaid
 flowchart LR
@@ -57,39 +54,17 @@ flowchart LR
     UC4 --> DISCORD
 ```
 
-### Use Case Specifications
+### UC-1: Add and Configure Product Watch
 
-#### UC-1: Add and Configure Product Watch
-- Primary Actor: End User
-- Preconditions: The PriceHawk backend and frontend are running.
-- Main Flow:
-  1. The user clicks **Track Product** in the top bar.
-  2. The user enters the product URL, product name, and starting price.
-  3. The user configures rule settings: target price, minimum discount percentage, excluded keywords (e.g., `Refurbished`), stock requirement, cooldown in minutes, and Discord webhook URL.
-  4. The backend validates the URL and baseline price, stores the `Watch` and `Rule` rows through Prisma, and returns HTTP `201`.
-- Exception Flow: An invalid URL or non-positive starting price returns HTTP `400` and displays an error inside the modal. *(Custom CSS selectors for non-standard HTML pages are also supported through the `selectorConfig` field on the `POST /api/watches` API.)*
+The user clicks Track Product in the top bar and fills in the product URL, product name, and starting price. Inside the same modal, they can set a target price, minimum discount percentage, excluded keywords like `Refurbished`, an in-stock requirement, a cooldown duration in minutes, and a Discord webhook URL. When saved, the Express API validates the URL and starting price, creates the `Watch` and `Rule` rows in SQLite via Prisma, and returns HTTP `201`. If the URL is malformed or the price is missing, the API returns HTTP `400` and the modal shows the error message. Custom CSS selectors can also be supplied via `selectorConfig` on `POST /api/watches`.
 
-#### UC-4: Send Test Discord Alert
-- Primary Actor: End User
-- Preconditions: A watch exists and either the rule or `backend/.env` has a Discord webhook URL (otherwise a dry-run preview is logged).
-- Main Flow:
-  1. The user clicks **Test Discord Alert** on a product card or **Send Test Alert** in **Alert History**.
-  2. `notifier.js` builds a test embed and posts it to Discord (or records `DRY_RUN` if no webhook URL is configured).
-  3. The alert log entry is saved and shown in **Alert History**.
-- Exception Flow: If Discord returns an error, `notifier.js` logs `FAILED` with the error message and displays a toast notification in the UI.
+### UC-4: Send Test Discord Alert
 
-#### UC-5 & UC-6: Poll Product, Evaluate Rule, and Dispatch Alert
-- Primary Actor: Cron Worker (or manual **Check Price** / **Refresh All** action)
-- Preconditions: At least one watch has `status = ACTIVE`.
-- Main Flow:
-  1. `RateLimiter` enforces per-domain request spacing and random jitter before fetching the URL.
-  2. `adapters/index.js` extracts `{ title, price, inStock, seller }` and `ScraperWorker` saves a `PriceSnapshot` while updating `Watch`.
-  3. `evaluateRule` checks all active conditions: stock status, excluded keywords, target price ceiling, and minimum drop percentage.
-  4. If all conditions match, `dispatchAlert` checks `AlertLog` for a recent `SENT` or `DRY_RUN` entry within `cooldownMinutes`.
-  5. Outside the cooldown window, `notifier.js` posts the Discord embed (retrying on `429` or `5xx`) and writes a `SENT` log entry.
-- Alternate Flows:
-  - Excluded keyword match (for example, `Refurbished` in the title): `evaluateRule` returns `matched: false` with the matched keyword reason and skips Discord.
-  - Inside cooldown window: `dispatchAlert` skips posting to Discord and records `SKIPPED_COOLDOWN` in `AlertLog`.
+When the user clicks Test Discord Alert on a product card or Send Test Alert in Alert History, the backend calls `notifier.js` to send a sample embed to the configured Discord webhook URL (or logs a `DRY_RUN` entry if no webhook is set). If Discord rejects the request, `notifier.js` stores a `FAILED` record in `AlertLog` with the error message and the dashboard displays a toast notification.
+
+### UC-5 & UC-6: Poll Product, Evaluate Rule, and Dispatch Alert
+
+Whether triggered by the cron schedule or by clicking Check Price / Refresh All, `ScraperWorker` loops through active watches and throttles requests per domain using `RateLimiter`. Once an adapter extracts the listing title, price, stock status, and seller, the worker records a `PriceSnapshot` and updates the watch. `evaluateRule` then checks stock availability, excluded keywords, target price, and minimum discount percentage. If all enabled conditions pass, `dispatchAlert` checks `AlertLog` for a recent `SENT` or `DRY_RUN` alert within `cooldownMinutes`. If none exists, it posts the Discord embed with exponential backoff retries on `429` or `5xx` errors and logs `SENT`. If an excluded keyword appears in the title, evaluation stops with a clear reason and no alert is sent; if a recent alert is within the cooldown window, the alert is skipped and logged as `SKIPPED_COOLDOWN`.
 
 ---
 
@@ -302,5 +277,4 @@ erDiagram
 
 ## 6. User Interface Mockups
 
-1. **Tracked Products Workspace** (`docs/mockups/dashboard-mockup.svg`): Shows the 3-tab sidebar (**Tracked Products**, **Alert History**, **Test Storefront**), master-detail product list with search and status filters, 4-column price and stock summary, smooth Chart.js price trend with dashed target line, plain-English Alert Rule summary, and **Test Discord Alert** button.
-2. **Watch and Rule Editor Modal** (`docs/mockups/rule-builder-mockup.svg`): Lets users configure a product URL, product name, starting price, target price, minimum discount percentage, keyword exclusion chips, cooldown duration, stock requirement, and Discord webhook URL.
+The workspace mockup (`docs/mockups/dashboard-mockup.svg`) shows the three-tab sidebar (Tracked Products, Alert History, Test Storefront), the searchable product list on the left, and the detail view on the right with price cards, the Chart.js price history line, the rule summary, and the Test Discord Alert button. The rule editor mockup (`docs/mockups/rule-builder-mockup.svg`) shows the modal form for configuring product URLs, price thresholds, excluded keyword chips, cooldown time, stock requirement, and the Discord webhook URL.
