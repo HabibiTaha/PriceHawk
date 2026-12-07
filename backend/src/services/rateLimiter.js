@@ -92,7 +92,8 @@ class RateLimiter {
           ...(isLoopback ? { proxy: false } : {}),
           headers: {
             'User-Agent': 'PriceHawkMonitor/1.0 (+CPSC3720 Academic Project)',
-            Accept: 'text/html,application/xhtml+xml,application/json'
+            Accept: 'text/html,application/xhtml+xml,application/json',
+            'Accept-Language': 'en-US,en;q=0.9'
           }
         });
 

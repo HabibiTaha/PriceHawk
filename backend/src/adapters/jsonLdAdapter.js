@@ -2,7 +2,7 @@ const cheerio = require('cheerio');
 const { parsePrice, normalizeStock } = require('../services/priceNormalizer');
 
 /**
- * Recursively locates the first Schema.org Product node inside parsed JSON-LD.
+ * Recursively locates the first Schema.org Product or ProductGroup node inside parsed JSON-LD.
  * Handles direct objects, arrays, and @graph containers.
  *
  * @param {unknown} node
@@ -22,9 +22,11 @@ function findProductNode(node) {
   }
 
   const type = node['@type'];
-  const isProduct = Array.isArray(type)
-    ? type.some((t) => String(t).toLowerCase() === 'product')
-    : String(type || '').toLowerCase() === 'product';
+  const types = Array.isArray(type) ? type : [type];
+  const isProduct = types.some((t) => {
+    const lower = String(t || '').toLowerCase();
+    return lower === 'product' || lower === 'productgroup';
+  });
 
   if (isProduct) {
     return node;
@@ -35,6 +37,23 @@ function findProductNode(node) {
   }
 
   return null;
+}
+
+/**
+ * Resolves the primary Offer object from a Product or ProductGroup node.
+ * Handles direct Offer, Offer arrays, AggregateOffer, and ProductGroup.hasVariant.
+ */
+function resolveOffer(product) {
+  let offersRaw = product.offers;
+  if (!offersRaw && Array.isArray(product.hasVariant) && product.hasVariant.length > 0) {
+    offersRaw = product.hasVariant[0]?.offers;
+  }
+
+  let offer = Array.isArray(offersRaw) ? offersRaw[0] : offersRaw;
+  if (offer && Array.isArray(offer.offers) && offer.offers.length > 0 && offer.price === undefined) {
+    offer = offer.offers[0];
+  }
+  return offer || null;
 }
 
 /**
@@ -56,9 +75,14 @@ function extractFromJsonLd(html) {
       const product = findProductNode(parsed);
       if (!product) continue;
 
-      const offersRaw = product.offers;
-      const offer = Array.isArray(offersRaw) ? offersRaw[0] : offersRaw;
-      const price = parsePrice(offer?.price ?? offer?.lowPrice ?? product.price);
+      const offer = resolveOffer(product);
+      const spec = Array.isArray(offer?.priceSpecification)
+        ? offer.priceSpecification[0]
+        : offer?.priceSpecification;
+
+      const price = parsePrice(
+        offer?.price ?? offer?.lowPrice ?? spec?.price ?? product.price
+      );
 
       if (price === null) continue;
 

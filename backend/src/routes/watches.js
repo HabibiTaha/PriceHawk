@@ -170,22 +170,41 @@ function createWatchesRouter(worker) {
 
       const { url, productName, baselinePrice, status, selectorConfig, rule = {} } = req.body || {};
       let domain = existing.domain;
-      if (url && url !== existing.url) {
+      let nextUrl = existing.url;
+      let urlChanged = false;
+      if (url && url.trim() !== existing.url) {
         try {
           domain = extractDomain(url);
+          nextUrl = url.trim();
+          urlChanged = true;
         } catch {
           return res.status(400).json({ error: 'Invalid product URL.' });
         }
       }
 
+      let nextBaseline = existing.baselinePrice;
+      if (baselinePrice !== undefined) {
+        const parsedBaseline = Number(baselinePrice);
+        if (!Number.isFinite(parsedBaseline) || parsedBaseline <= 0) {
+          return res.status(400).json({ error: 'baselinePrice must be a positive number.' });
+        }
+        nextBaseline = parsedBaseline;
+      }
+
       const updated = await prisma.watch.update({
         where: { id },
         data: {
-          url: url ? url.trim() : existing.url,
+          url: nextUrl,
           domain,
           productName: productName ? productName.trim() : existing.productName,
-          baselinePrice:
-            baselinePrice !== undefined ? Number(baselinePrice) : existing.baselinePrice,
+          baselinePrice: nextBaseline,
+          ...(urlChanged
+            ? {
+                currentPrice: nextBaseline,
+                lastError: null,
+                consecutiveFailures: 0
+              }
+            : {}),
           status: status || existing.status,
           selectorConfig:
             selectorConfig !== undefined

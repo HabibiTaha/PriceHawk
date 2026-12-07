@@ -3,9 +3,10 @@ const { parsePrice, normalizeStock } = require('../services/priceNormalizer');
 
 const DEFAULT_SELECTORS = {
   titleSelector: 'h1, meta[property="og:title"]',
-  priceSelector: '[data-price], [itemprop="price"], .price_color, .product-price, .price',
+  priceSelector:
+    'meta[property="product:price:amount"], meta[property="og:price:amount"], [data-price], [itemprop="price"], .price_color, .woocommerce-Price-amount, [data-testid="price"], .product-price, .price',
   stockSelector: '[data-stock], [itemprop="availability"], .instock, .stock-status, .availability',
-  sellerSelector: '[data-seller], .seller-name'
+  sellerSelector: '[data-seller], .seller-name, meta[property="og:site_name"]'
 };
 
 /**
@@ -61,7 +62,12 @@ function extractFromHtml(html, selectorConfig) {
   const inStock = rawStock ? normalizeStock(rawStock) : true;
 
   const sellerEl = $(selectors.sellerSelector).first();
-  const seller = (sellerEl.attr('data-seller') || sellerEl.text() || 'Web Store').trim();
+  const seller = (
+    sellerEl.attr('data-seller') ||
+    sellerEl.attr('content') ||
+    sellerEl.text() ||
+    'Web Store'
+  ).trim();
 
   return {
     title: title || 'Unknown Product',

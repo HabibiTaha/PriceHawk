@@ -3,11 +3,30 @@ import { X } from 'lucide-react';
 
 const SAVED_WEBHOOK_KEY = 'pricehawk_default_webhook';
 
+const SAMPLE_PRODUCTS = [
+  {
+    label: 'RTX 4070 Super',
+    url: 'http://localhost:4000/mock-store/products/gpu-rtx-4070',
+    name: 'NVIDIA GeForce RTX 4070 Super 12GB',
+    price: 599.99
+  },
+  {
+    label: 'Keychron Q1 Pro',
+    url: 'http://localhost:4000/mock-store/products/keychron-q1-pro',
+    name: 'Keychron Q1 Pro Wireless Mechanical Keyboard',
+    price: 199.00
+  },
+  {
+    label: 'Samsung 990 PRO',
+    url: 'http://localhost:4000/mock-store/products/samsung-990-pro',
+    name: 'Samsung 990 PRO 2TB PCIe 4.0 NVMe SSD',
+    price: 179.99
+  }
+];
+
 export function WatchFormModal({ initialWatch, hasDefaultWebhook = false, onClose, onSave }) {
   const initialRule = initialWatch?.rule || {};
-  const [url, setUrl] = useState(
-    initialWatch?.url || 'http://localhost:4000/mock-store/products/gpu-rtx-4070'
-  );
+  const [url, setUrl] = useState(initialWatch?.url || '');
   const [productName, setProductName] = useState(initialWatch?.productName || '');
   const [baselinePrice, setBaselinePrice] = useState(initialWatch?.baselinePrice ?? '');
   const [targetPrice, setTargetPrice] = useState(initialRule.targetPrice ?? '');
@@ -128,9 +147,30 @@ export function WatchFormModal({ initialWatch, hasDefaultWebhook = false, onClos
               id="watch-url"
               type="url"
               required
+              placeholder="https://example.com/product/..."
               value={url}
               onChange={(e) => setUrl(e.target.value)}
             />
+            {!initialWatch && (
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '4px', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>Quick-fill test item:</span>
+                {SAMPLE_PRODUCTS.map((item) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    className="btn btn-sm"
+                    style={{ height: '24px', fontSize: '0.73rem', padding: '0 8px' }}
+                    onClick={() => {
+                      setUrl(item.url);
+                      if (!productName) setProductName(item.name);
+                      if (baselinePrice === '') setBaselinePrice(String(item.price));
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="field">

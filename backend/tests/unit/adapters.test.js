@@ -67,6 +67,42 @@ describe('Site Adapters', () => {
     });
   });
 
+  test('extracts Schema.org ProductGroup with hasVariant offers and priceSpecification', () => {
+    const html = `
+      <html>
+        <head>
+          <script type="application/ld+json">
+            {
+              "@context": "https://schema.org",
+              "@type": "ProductGroup",
+              "name": "Sony WH-1000XM5 Headphones",
+              "brand": { "@type": "Brand", "name": "Sony" },
+              "hasVariant": [
+                {
+                  "@type": "Product",
+                  "offers": {
+                    "@type": "Offer",
+                    "availability": "https://schema.org/InStock",
+                    "priceSpecification": { "@type": "UnitPriceSpecification", "price": "348.00" }
+                  }
+                }
+              ]
+            }
+          </script>
+        </head>
+      </html>
+    `;
+
+    const result = extractFromJsonLd(html);
+    expect(result).toEqual({
+      title: 'Sony WH-1000XM5 Headphones',
+      price: 348,
+      inStock: true,
+      seller: 'Sony',
+      adapter: 'json-ld'
+    });
+  });
+
   test('extractProductData throws descriptive error when price cannot be extracted', () => {
     expect(() =>
       extractProductData({

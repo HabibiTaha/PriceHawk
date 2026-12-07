@@ -79,10 +79,19 @@ export default function App() {
   }, [loadDashboard, showToast]);
 
   useEffect(() => {
-    if (selectedWatchId) {
-      loadWatchDetail(selectedWatchId).catch((err) => showToast('error', err.message));
-    }
+    loadWatchDetail(selectedWatchId).catch((err) => showToast('error', err.message));
   }, [selectedWatchId, loadWatchDetail, showToast]);
+
+  useEffect(() => {
+    if (modalWatch !== undefined) return undefined;
+    const intervalId = setInterval(() => {
+      loadDashboard().catch(() => {});
+      if (selectedWatchId) {
+        loadWatchDetail(selectedWatchId).catch(() => {});
+      }
+    }, 15000);
+    return () => clearInterval(intervalId);
+  }, [modalWatch, selectedWatchId, loadDashboard, loadWatchDetail]);
 
   async function refreshAll(targetId = selectedWatchId) {
     await loadDashboard();
@@ -93,14 +102,40 @@ export default function App() {
 
   async function handleSaveWatch(payload) {
     if (modalWatch) {
+      const urlChanged = payload.url.trim() !== modalWatch.url;
       await api.updateWatch(modalWatch.id, payload);
-      showToast('info', `Updated "${payload.productName}"`);
+      if (urlChanged) {
+        try {
+          const { result } = await api.checkWatchNow(modalWatch.id);
+          showToast(
+            result.error ? 'error' : 'info',
+            result.error
+              ? `Updated "${payload.productName}", but initial check failed: ${result.error}`
+              : `Updated "${payload.productName}" · Price: $${Number(result.snapshot?.price ?? payload.baselinePrice).toFixed(2)}`
+          );
+        } catch (err) {
+          showToast('error', `Updated, but check failed: ${err.message}`);
+        }
+      } else {
+        showToast('info', `Updated "${payload.productName}"`);
+      }
       await refreshAll(modalWatch.id);
     } else {
       const res = await api.createWatch(payload);
-      setSelectedWatchId(res.watch.id);
-      showToast('info', `Added "${payload.productName}" to tracked products`);
-      await refreshAll(res.watch.id);
+      const newId = res.watch.id;
+      setSelectedWatchId(newId);
+      try {
+        const { result } = await api.checkWatchNow(newId);
+        showToast(
+          result.error ? 'error' : 'info',
+          result.error
+            ? `Added "${payload.productName}", initial check failed: ${result.error}`
+            : `Added "${payload.productName}" · Current price: $${Number(result.snapshot?.price ?? payload.baselinePrice).toFixed(2)}`
+        );
+      } catch (err) {
+        showToast('error', `Added "${payload.productName}", initial check failed: ${err.message}`);
+      }
+      await refreshAll(newId);
     }
   }
 
