@@ -186,7 +186,7 @@ async function dispatchAlert({ prismaClient, watch, snapshot, rule, evalResult, 
         watchId: watch.id,
         channel: 'DISCORD',
         status: 'SKIPPED_COOLDOWN',
-        message: `Suppressed duplicate alert within ${rule.cooldownMinutes}m cooldown (${evalResult.summary}).`,
+        message: `Cooldown active (${rule.cooldownMinutes}m): duplicate alert skipped at $${snapshot.price.toFixed(2)}.`,
         triggeredPrice: snapshot.price,
         dropPercent: evalResult.dropPercent
       }

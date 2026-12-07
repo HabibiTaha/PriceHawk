@@ -234,7 +234,7 @@ export default function App() {
     }
   }
 
-  async function handleRunScenario(slug, changes, { checkWatch = true } = {}) {
+  async function handleRunScenario(slug, changes, { checkWatch = true, isRateLimitTest = false } = {}) {
     setBusy(true);
     try {
       await api.updateMockProduct(slug, changes);
@@ -271,16 +271,30 @@ export default function App() {
           ? `Recovered from ${primary.rateLimitedCount} HTTP 429 limit(s) after ${primary.retries} retry · `
           : '';
       const log = primary.alertLog;
+      const fetchedPrice = primary.snapshot?.price != null
+        ? `$${Number(primary.snapshot.price).toFixed(2)}`
+        : '';
       let kind = 'info';
       let msg;
 
-      if (log?.status === 'SENT') {
+      if (isRateLimitTest && primary.rateLimitedCount > 0) {
+        if (log?.status === 'SENT') {
+          msg = `HTTP 429 test passed (recovered after ${primary.retries} retry) · Fetched ${fetchedPrice} and sent Discord alert.`;
+        } else if (log?.status === 'SKIPPED_COOLDOWN') {
+          msg = `HTTP 429 test passed (recovered after ${primary.retries} retry) · Fetched ${fetchedPrice} cleanly (${log.message.replace(/\.$/, '')}).`;
+        } else if (log?.status === 'FAILED') {
+          kind = 'error';
+          msg = `Recovered from HTTP 429, but Discord webhook failed: ${log.errorDetail || log.message}`;
+        } else {
+          msg = `HTTP 429 test passed (recovered after ${primary.retries} retry) · ${primary.evaluation?.summary || 'Storefront checked cleanly.'}`;
+        }
+      } else if (log?.status === 'SENT') {
         msg = `${retryNote}Discord alert sent: ${primary.evaluation?.summary}`;
       } else if (log?.status === 'DRY_RUN') {
         msg = `${retryNote}Dry-run preview logged (no webhook URL): ${primary.evaluation?.summary}`;
       } else if (log?.status === 'SKIPPED_COOLDOWN') {
         kind = 'cooldown';
-        msg = `${retryNote}Alert blocked by active cooldown (${log.message})`;
+        msg = `${retryNote}${log.message}`;
       } else if (log?.status === 'FAILED') {
         kind = 'error';
         msg = `${retryNote}Discord webhook failed: ${log.errorDetail || log.message}`;
@@ -288,7 +302,8 @@ export default function App() {
         msg = `${retryNote}${primary.evaluation?.summary || 'Storefront updated and checked.'}`;
       }
 
-      showToast(kind === 'info' ? 'info' : 'error', msg);
+      const toastType = kind === 'error' ? 'error' : kind === 'cooldown' ? 'warn' : 'info';
+      showToast(toastType, msg);
       await refreshAll();
       return { kind, text: msg, watchId: primary.watchId };
     } catch (err) {
@@ -444,7 +459,16 @@ export default function App() {
       )}
 
       {toast && (
-        <div className={`toast ${toast.type === 'error' ? 'toast-error' : ''}`} role="status">
+        <div
+          className={`toast ${
+            toast.type === 'error'
+              ? 'toast-error'
+              : toast.type === 'warn'
+              ? 'toast-warn'
+              : ''
+          }`}
+          role="status"
+        >
           <span style={{ flex: 1 }}>{toast.text}</span>
           <button
             type="button"

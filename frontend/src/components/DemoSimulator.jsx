@@ -671,12 +671,16 @@ export function DemoSimulator({
               className="btn btn-sm"
               disabled={isDisabled}
               onClick={() =>
-                runAndRefresh('gpu-rtx-4070', {
-                  title: 'NVIDIA GeForce RTX 4070 Super 12GB',
-                  price: 515.0,
-                  inStock: true,
-                  simulate429Count: 1
-                })
+                runAndRefresh(
+                  'gpu-rtx-4070',
+                  {
+                    title: 'NVIDIA GeForce RTX 4070 Super 12GB',
+                    price: 515.0,
+                    inStock: true,
+                    simulate429Count: 1
+                  },
+                  { isRateLimitTest: true }
+                )
               }
             >
               <Play size={13} />

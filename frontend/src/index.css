@@ -658,6 +658,10 @@ textarea {
   background: var(--red);
 }
 
+.toast.toast-warn {
+  background: #b45309;
+}
+
 .toast-close {
   background: transparent;
   border: none;
