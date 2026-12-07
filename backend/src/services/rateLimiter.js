@@ -77,7 +77,9 @@ class RateLimiter {
    * @returns {Promise<{ html: string, status: number, retries: number, rateLimitedCount: number }>}
    */
   async fetchHtml(url, { maxRetries = 2, timeoutMs = 10000, httpClient = axios.get } = {}) {
-    const domain = new URL(url).hostname;
+    const parsedUrl = new URL(url);
+    const domain = parsedUrl.hostname;
+    const isLoopback = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(domain);
     let retries = 0;
     let rateLimitedCount = 0;
 
@@ -87,6 +89,7 @@ class RateLimiter {
       try {
         const response = await httpClient(url, {
           timeout: timeoutMs,
+          ...(isLoopback ? { proxy: false } : {}),
           headers: {
             'User-Agent': 'PriceHawkMonitor/1.0 (+CPSC3720 Academic Project)',
             Accept: 'text/html,application/xhtml+xml,application/json'
