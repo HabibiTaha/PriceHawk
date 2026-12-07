@@ -11,16 +11,25 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * @param {number} cooldownMinutes
  * @returns {Promise<boolean>}
  */
-async function isInCooldown(prismaClient, watchId, cooldownMinutes) {
+async function isInCooldown(prismaClient, watchId, cooldownMinutes, cooldownResetAt) {
   if (!cooldownMinutes || cooldownMinutes <= 0) {
     return false;
   }
 
-  const cutoff = new Date(Date.now() - cooldownMinutes * 60 * 1000);
+  const windowCutoffMs = Date.now() - cooldownMinutes * 60 * 1000;
+  const resetMs = cooldownResetAt ? new Date(cooldownResetAt).getTime() : 0;
+  const cutoff = new Date(
+    Number.isFinite(resetMs) ? Math.max(windowCutoffMs, resetMs) : windowCutoffMs
+  );
+
   const recentAlert = await prismaClient.alertLog.findFirst({
     where: {
       watchId,
       status: { in: ['SENT', 'DRY_RUN'] },
+      NOT: [
+        { message: { startsWith: 'Test Discord webhook' } },
+        { message: { startsWith: '[Dry-Run Test]' } }
+      ],
       sentAt: { gte: cutoff }
     },
     orderBy: { sentAt: 'desc' }
@@ -136,7 +145,12 @@ async function sendWebhookWithRetry(webhookUrl, payload, { maxRetries = 2, httpP
  * @returns {Promise<object>} Created AlertLog record
  */
 async function dispatchAlert({ prismaClient, watch, snapshot, rule, evalResult, httpPost }) {
-  const inCooldown = await isInCooldown(prismaClient, watch.id, rule.cooldownMinutes);
+  const inCooldown = await isInCooldown(
+    prismaClient,
+    watch.id,
+    rule.cooldownMinutes,
+    rule.updatedAt
+  );
 
   if (inCooldown) {
     return prismaClient.alertLog.create({

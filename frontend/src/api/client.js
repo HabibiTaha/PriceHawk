@@ -39,6 +39,11 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ watchId, webhookUrl })
     }),
+  resetCooldowns: (watchIds = []) =>
+    request('/api/alerts/reset-cooldowns', {
+      method: 'POST',
+      body: JSON.stringify({ watchIds })
+    }),
 
   getWorkerHealth: () => request('/api/worker/health'),
   runWorkerCycle: () => request('/api/worker/run', { method: 'POST' }),

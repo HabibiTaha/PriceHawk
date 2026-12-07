@@ -1,4 +1,5 @@
 const {
+  isInCooldown,
   buildDiscordEmbed,
   sendWebhookWithRetry,
   dispatchAlert,
@@ -88,5 +89,21 @@ describe('Discord Notifier', () => {
 
     expect(log.status).toBe('FAILED');
     expect(log.errorDetail).toBe('Bad Request');
+  });
+
+  test('isInCooldown excludes test alerts and respects cooldownResetAt', async () => {
+    const findFirstMock = jest.fn().mockResolvedValue(null);
+    const prismaMock = { alertLog: { findFirst: findFirstMock } };
+    const resetAt = new Date(Date.now() - 1000);
+
+    const active = await isInCooldown(prismaMock, 1, 30, resetAt);
+    expect(active).toBe(false);
+
+    const queryWhere = findFirstMock.mock.calls[0][0].where;
+    expect(queryWhere.NOT).toEqual([
+      { message: { startsWith: 'Test Discord webhook' } },
+      { message: { startsWith: '[Dry-Run Test]' } }
+    ]);
+    expect(queryWhere.sentAt.gte.getTime()).toBeGreaterThanOrEqual(resetAt.getTime());
   });
 });

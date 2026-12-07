@@ -68,6 +68,26 @@ function createAlertsRouter() {
     }
   });
 
+  // Reset active alert cooldown windows while preserving AlertLog history
+  router.post('/reset-cooldowns', async (req, res, next) => {
+    try {
+      const { watchIds } = req.body || {};
+      const parsedIds = Array.isArray(watchIds)
+        ? watchIds.map((id) => Number(id)).filter(Number.isFinite)
+        : [];
+      const where = parsedIds.length > 0 ? { watchId: { in: parsedIds } } : {};
+
+      const updated = await prisma.rule.updateMany({
+        where,
+        data: { updatedAt: new Date() }
+      });
+
+      return res.json({ resetCount: updated.count });
+    } catch (err) {
+      return next(err);
+    }
+  });
+
   return router;
 }
 

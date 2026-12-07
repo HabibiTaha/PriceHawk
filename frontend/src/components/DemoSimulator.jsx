@@ -7,6 +7,7 @@ import {
   Plus,
   RefreshCw,
   RotateCcw,
+  Send,
   Trash2,
   X
 } from 'lucide-react';
@@ -35,11 +36,14 @@ export function DemoSimulator({
   onRunScenario,
   onReset,
   onCheckWatch,
-  onQuickTrack
+  onQuickTrack,
+  onTestWebhook,
+  onResetCooldowns
 }) {
   const [mockProducts, setMockProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [catalogError, setCatalogError] = useState('');
+  const [scenarioOutcome, setScenarioOutcome] = useState(null);
   const [editingSlug, setEditingSlug] = useState(null);
   const [editDraft, setEditDraft] = useState({});
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -64,15 +68,28 @@ export function DemoSimulator({
 
   async function runAndRefresh(slug, payload, options = {}) {
     setCatalogError('');
-    await onRunScenario(slug, payload, options);
+    const outcome = await onRunScenario(slug, payload, options);
+    if (outcome?.text) {
+      setScenarioOutcome(outcome);
+    }
     await refreshCatalog();
   }
 
   async function resetAndRefresh() {
     setCatalogError('');
+    setScenarioOutcome(null);
     setEditingSlug(null);
     await onReset();
     await refreshCatalog();
+  }
+
+  async function handleClearCooldowns(watchIds = []) {
+    setCatalogError('');
+    await onResetCooldowns?.(watchIds);
+    setScenarioOutcome({
+      kind: 'info',
+      text: 'Alert cooldowns cleared — Discord alerts can fire again right away.'
+    });
   }
 
   function startEditing(product) {
@@ -201,12 +218,59 @@ export function DemoSimulator({
               {showCreateForm ? <X size={13} /> : <Plus size={13} />}
               {showCreateForm ? 'Close' : 'Add Listing'}
             </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={isDisabled}
+              onClick={() => handleClearCooldowns([])}
+              title="Clear active cooldown timers without deleting alert history"
+            >
+              Clear Cooldowns
+            </button>
             <button type="button" className="btn btn-sm" disabled={isDisabled} onClick={resetAndRefresh}>
               <RotateCcw size={13} />
               Reset Prices
             </button>
           </div>
         </div>
+
+        {scenarioOutcome && (
+          <div
+            className="sim-alert"
+            role="status"
+            style={
+              scenarioOutcome.kind === 'info'
+                ? { background: 'var(--green-soft)', color: 'var(--green)' }
+                : scenarioOutcome.kind === 'cooldown'
+                ? { background: 'var(--amber-soft)', color: 'var(--amber)' }
+                : undefined
+            }
+          >
+            <span>{scenarioOutcome.text}</span>
+            <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
+              {scenarioOutcome.kind === 'cooldown' && (
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={isDisabled}
+                  onClick={() =>
+                    handleClearCooldowns(scenarioOutcome.watchId ? [scenarioOutcome.watchId] : [])
+                  }
+                >
+                  Clear Cooldown
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => setScenarioOutcome(null)}
+                aria-label="Dismiss status"
+              >
+                <X size={12} />
+              </button>
+            </div>
+          </div>
+        )}
 
         {catalogError && (
           <div className="sim-alert" role="alert">
@@ -350,6 +414,11 @@ export function DemoSimulator({
                               ? `Tracked · $${Number(linkedWatch.currentPrice ?? linkedWatch.baselinePrice).toFixed(2)}`
                               : linkedWatch.status}
                           </span>
+                          {linkedWatch.rule?.targetPrice != null && (
+                            <div className="sim-sub">
+                              Goal &le; ${Number(linkedWatch.rule.targetPrice).toFixed(2)}
+                            </div>
+                          )}
                         </div>
                       ) : (
                         <button
@@ -385,6 +454,18 @@ export function DemoSimulator({
                           >
                             <RefreshCw size={12} />
                             Check
+                          </button>
+                        )}
+                        {linkedWatch && onTestWebhook && (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-discord"
+                            disabled={isDisabled}
+                            onClick={() => onTestWebhook(linkedWatch)}
+                            title="Send test Discord alert for this watch"
+                          >
+                            <Send size={12} />
+                            Test Alert
                           </button>
                         )}
                         <a

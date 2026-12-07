@@ -24,6 +24,12 @@ const TAB_TITLES = {
   }
 };
 
+const DEMO_TRACK_DEFAULTS = {
+  'gpu-rtx-4070': { baselinePrice: 599.99, targetPrice: 549.99 },
+  'keychron-q1-pro': { baselinePrice: 199.0, targetPrice: 179.0 },
+  'samsung-990-pro': { baselinePrice: 179.99, targetPrice: 145.0 }
+};
+
 function watchMatchesMockSlug(watch, slug) {
   try {
     const pathname = new URL(watch.url).pathname.replace(/\/+$/, '');
@@ -217,7 +223,9 @@ export default function App() {
         watch.id,
         watch.rule?.discordWebhookUrl || ''
       );
-      showToast('info', alertLog.message);
+      const isFailed = alertLog.status === 'FAILED';
+      const detail = alertLog.errorDetail ? ` (${alertLog.errorDetail})` : '';
+      showToast(isFailed ? 'error' : 'info', `${alertLog.message}${detail}`);
       await refreshAll(watch.id);
     } catch (err) {
       showToast('error', err.message);
@@ -231,17 +239,16 @@ export default function App() {
     try {
       await api.updateMockProduct(slug, changes);
       if (!checkWatch) {
-        showToast('info', `Updated mock storefront listing "${slug}".`);
-        return;
+        const msg = `Updated mock storefront listing "${slug}".`;
+        showToast('info', msg);
+        return { kind: 'info', text: msg };
       }
 
       const matchingWatches = watches.filter((w) => watchMatchesMockSlug(w, slug));
       if (matchingWatches.length === 0) {
-        showToast(
-          'info',
-          `Storefront listing "${slug}" updated. No PriceHawk watch tracks it yet.`
-        );
-        return;
+        const msg = `Storefront listing "${slug}" updated. No PriceHawk watch tracks it yet — click + Track on the row first.`;
+        showToast('info', msg);
+        return { kind: 'info', text: msg };
       }
 
       const results = [];
@@ -252,16 +259,56 @@ export default function App() {
 
       const firstError = results.find((r) => r.error);
       if (firstError) {
-        showToast('error', `${firstError.productName}: ${firstError.error}`);
-      } else {
-        const primary = results[0];
-        const retryNote =
-          primary.rateLimitedCount > 0
-            ? `Recovered from ${primary.rateLimitedCount} HTTP 429 limit(s) after ${primary.retries} retry · `
-            : '';
-        const detail = primary.evaluation?.summary || 'Storefront updated and checked.';
-        showToast('info', `${retryNote}${detail}`);
+        const msg = `${firstError.productName}: ${firstError.error}`;
+        showToast('error', msg);
+        await refreshAll();
+        return { kind: 'error', text: msg, watchId: firstError.watchId };
       }
+
+      const primary = results[0];
+      const retryNote =
+        primary.rateLimitedCount > 0
+          ? `Recovered from ${primary.rateLimitedCount} HTTP 429 limit(s) after ${primary.retries} retry · `
+          : '';
+      const log = primary.alertLog;
+      let kind = 'info';
+      let msg;
+
+      if (log?.status === 'SENT') {
+        msg = `${retryNote}Discord alert sent: ${primary.evaluation?.summary}`;
+      } else if (log?.status === 'DRY_RUN') {
+        msg = `${retryNote}Dry-run preview logged (no webhook URL): ${primary.evaluation?.summary}`;
+      } else if (log?.status === 'SKIPPED_COOLDOWN') {
+        kind = 'cooldown';
+        msg = `${retryNote}Alert blocked by active cooldown (${log.message})`;
+      } else if (log?.status === 'FAILED') {
+        kind = 'error';
+        msg = `${retryNote}Discord webhook failed: ${log.errorDetail || log.message}`;
+      } else {
+        msg = `${retryNote}${primary.evaluation?.summary || 'Storefront updated and checked.'}`;
+      }
+
+      showToast(kind === 'info' ? 'info' : 'error', msg);
+      await refreshAll();
+      return { kind, text: msg, watchId: primary.watchId };
+    } catch (err) {
+      showToast('error', err.message);
+      return { kind: 'error', text: err.message };
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleResetCooldowns(watchIds = []) {
+    setBusy(true);
+    try {
+      const { resetCount } = await api.resetCooldowns(watchIds);
+      showToast(
+        'info',
+        resetCount > 0
+          ? 'Alert cooldown cleared — ready to send Discord alerts immediately.'
+          : 'No active rule cooldowns found.'
+      );
       await refreshAll();
     } catch (err) {
       showToast('error', err.message);
@@ -271,8 +318,11 @@ export default function App() {
   }
 
   function handleQuickTrackMock(mockProduct) {
-    const baseline = Number(mockProduct.price);
-    const suggestedTarget = Number((baseline * 0.9).toFixed(2));
+    const preset = DEMO_TRACK_DEFAULTS[mockProduct.slug];
+    const baseline = preset ? preset.baselinePrice : Number(mockProduct.price);
+    const suggestedTarget = preset
+      ? preset.targetPrice
+      : Number((baseline * 0.9).toFixed(2));
     const computedDrop = computeDiscountPercent(baseline, suggestedTarget);
     setModalWatch({
       url: buildMockProductUrl(mockProduct.slug),
@@ -292,8 +342,14 @@ export default function App() {
     setBusy(true);
     try {
       await api.resetMockStore();
+      const mockWatchIds = watches
+        .filter((w) => w.url?.includes('/mock-store/products/'))
+        .map((w) => w.id);
+      if (mockWatchIds.length > 0) {
+        await api.resetCooldowns(mockWatchIds);
+      }
       await api.runWorkerCycle();
-      showToast('info', 'Storefront prices reset to baseline.');
+      showToast('info', 'Storefront prices and demo cooldowns reset to baseline.');
       await refreshAll();
     } catch (err) {
       showToast('error', err.message);
@@ -371,6 +427,8 @@ export default function App() {
               onReset={handleResetDemo}
               onCheckWatch={handleCheckNow}
               onQuickTrack={handleQuickTrackMock}
+              onTestWebhook={handleTestWebhook}
+              onResetCooldowns={handleResetCooldowns}
             />
           )}
         </main>

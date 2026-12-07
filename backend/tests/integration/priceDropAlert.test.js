@@ -107,6 +107,18 @@ describe('Integration: Price Drop -> Rule Engine -> Discord Webhook & Cooldown',
     expect(cooldownCheck.body.result.alertLog.status).toBe('SKIPPED_COOLDOWN');
     expect(mockHttpPost).toHaveBeenCalledTimes(1);
 
+    // 4b. Reset cooldown and re-poll -> should deliver Discord embed again
+    const resetCooldownRes = await request(app)
+      .post('/api/alerts/reset-cooldowns')
+      .send({ watchIds: [createdWatchId] });
+    expect(resetCooldownRes.status).toBe(200);
+    expect(resetCooldownRes.body.resetCount).toBe(1);
+
+    const afterResetCheck = await request(app).post(`/api/watches/${createdWatchId}/check`);
+    expect(afterResetCheck.status).toBe(200);
+    expect(afterResetCheck.body.result.alertLog.status).toBe('SENT');
+    expect(mockHttpPost).toHaveBeenCalledTimes(2);
+
     // 5. Verify CRUD, pause/resume, alerts API, and worker health endpoints
     const listRes = await request(app).get('/api/watches');
     expect(listRes.status).toBe(200);
