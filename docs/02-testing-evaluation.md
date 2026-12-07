@@ -1,60 +1,60 @@
-# PriceHawk — Testing & Evaluation Report (CPSC 3720)
+# PriceHawk Testing and Evaluation Report (CPSC 3720)
 
-**Authors:** Abdurahman Hassan, Taha Gillani, Zain Naeem  
-**Rubric Weight:** 5% (Test Cases, Unit & Integration Tests, Bug Tracking & Resolution, Evaluation)
-
----
-
-## 1. Test Strategy & Executed Results
-
-Automated testing uses **Jest** and **Supertest** (`npm run test:coverage`) alongside **ESLint** (`npm run lint`) and **Vite production bundling** (`npm run build`).
-
-### Latest Observed Verification Run
-- **Jest Test Suites:** `5 passed, 5 total` (`24 passed, 24 total` tests, `0` skipped)
-- **Statement / Line Coverage (`src/services`):** `86.95%` statements / `86.27%` lines / `100%` functions
-- **Statement / Line Coverage (`src/adapters`):** `83.15%` statements / `88.23%` lines
-- **Overall Backend Coverage:** `72.42%` statements / `72.67%` lines
-- **ESLint (`backend/src`, `backend/tests`, `frontend/src`):** `0` errors, `0` warnings
-- **Frontend Production Build (`vite build`):** Passed (`1601` modules transformed, built in `2.37s`)
+Authors: Abdurahman Hassan, Taha Gillani, Zain Naeem  
+Rubric Weight: 5% (Test Cases, Unit and Integration Tests, Bug Tracking and Resolution, Evaluation)
 
 ---
 
-## 2. Formal Test Case Matrix
+## 1. Test Strategy and Observed Results
 
-| ID | Category | Scenario / Input | Expected Outcome | Result |
+Testing uses **Jest** and **Supertest** (`npm run test:coverage`), **ESLint** (`npm run lint`), and the **Vite production build** (`npm run build`).
+
+### Latest Run Summary
+- Jest test suites: `5 passed, 5 total` (`24 passed, 24 total` tests, `0` skipped)
+- `src/services` coverage: `87.11%` statements, `86.45%` lines, `100%` functions
+- `src/adapters` coverage: `83.15%` statements, `88.23%` lines
+- Overall backend coverage: `72.53%` statements, `72.78%` lines
+- ESLint (`backend/src`, `backend/tests`, `frontend/src`): `0` errors, `0` warnings
+- Frontend production build (`vite build`): passed (`1602` modules transformed in `2.80s`)
+
+---
+
+## 2. Test Case Matrix
+
+| ID | Category | Scenario / Input | Expected Result | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **TC-01** | Unit (`priceNormalizer`) | `parsePrice("$1,299.99")`, `"  CAD 549.00 "`, `"549,99"` | Returns `1299.99`, `549`, `549.99` | **PASS** |
-| **TC-02** | Unit (`priceNormalizer`) | `parsePrice("Free")`, `""`, `-10`, `null` | Returns `null` safely without throwing | **PASS** |
-| **TC-03** | Unit (`priceNormalizer`) | `calculateDropPercent(599.99, 529.99)` vs price increase | Returns `11.67` on drop; `0` on increase/zero baseline | **PASS** |
-| **TC-04** | Unit (`priceNormalizer`) | `normalizeStock` on Schema.org URLs & retail labels | Maps `InStock`/`Add to Cart` → `true`; `OutOfStock`/`Sold Out` → `false` | **PASS** |
-| **TC-05** | Unit (`ruleEngine`) | Price `$519.99 <= $549.99`, drop `>= 10%`, In Stock, clean title | `matched: true`, empty `reasons` | **PASS** |
-| **TC-06** | Unit (`ruleEngine`) | Price `$449.99` with title containing `"refurbished"` | `matched: false`, reason cites excluded keyword | **PASS** |
-| **TC-07** | Unit (`ruleEngine`) | Price `$499.99` with `inStock: false` & `requireInStock: true` | `matched: false`, reason cites out-of-stock | **PASS** |
-| **TC-08** | Unit (`ruleEngine`) | Price `$549.00` (drop `8.5% < 10%` required) | `matched: false`, reason cites minimum drop threshold | **PASS** |
-| **TC-09** | Unit (`ruleEngine`) | Restock-only rule (`targetPrice: null`, `requireInStock: true`) | `matched: true` when item is in stock | **PASS** |
-| **TC-10** | Unit (`adapters`) | Schema.org `@graph` JSON-LD HTML block | Extracts title, float price, stock boolean, and seller | **PASS** |
-| **TC-11** | Unit (`adapters`) | Custom CSS selectors via `HtmlAdapter` | Extracts title, price, stock, and seller via selectors | **PASS** |
-| **TC-12** | Unit (`adapters`) | Page lacking recognizable price markup | Throws descriptive error for worker error tracking | **PASS** |
-| **TC-13** | Unit (`notifier`) | Discord `429` (`retry_after: 0.01`) followed by `204` | `sendWebhookWithRetry` retries once and succeeds | **PASS** |
-| **TC-14** | Unit (`notifier`) | Alert triggered with no Discord webhook URL configured | Records `DRY_RUN` in `AlertLog` without failing | **PASS** |
-| **TC-15** | Unit (`notifier`) | Non-retryable HTTP `400` from Discord webhook | Records `FAILED` with `errorDetail` | **PASS** |
-| **TC-16** | Integration (E2E) | Watch created -> `"Refurbished"` trap (`$479.99`) -> genuine drop (`$519.99`) + HTTP `429` -> re-poll inside 30m cooldown | Trap blocked; `429` retried & succeeded; Discord called once (`SENT`); repeat poll logged `SKIPPED_COOLDOWN`; CRUD/status/health routes return `200` | **PASS** |
+| **TC-01** | Unit (`priceNormalizer`) | `parsePrice("$1,299.99")`, `"  CAD 549.00 "`, `"549,99"` | Returns `1299.99`, `549`, `549.99` | PASS |
+| **TC-02** | Unit (`priceNormalizer`) | `parsePrice("Free")`, `""`, `-10`, `null` | Returns `null` without throwing | PASS |
+| **TC-03** | Unit (`priceNormalizer`) | `calculateDropPercent(599.99, 529.99)` vs price increase | Returns `11.67` on drop; `0` on increase or zero baseline | PASS |
+| **TC-04** | Unit (`priceNormalizer`) | `normalizeStock` on Schema.org URLs and store labels | Maps `InStock` / `Add to Cart` to `true`; `OutOfStock` / `Sold Out` to `false` | PASS |
+| **TC-05** | Unit (`ruleEngine`) | Price `$519.99 <= $549.99`, drop `>= 10%`, In Stock, clean title | `matched: true`, empty `reasons` | PASS |
+| **TC-06** | Unit (`ruleEngine`) | Price `$449.99` with title containing `"refurbished"` | `matched: false`, reason names excluded keyword | PASS |
+| **TC-07** | Unit (`ruleEngine`) | Price `$499.99` with `inStock: false` and `requireInStock: true` | `matched: false`, reason notes out of stock | PASS |
+| **TC-08** | Unit (`ruleEngine`) | Price `$549.00` (drop `8.5% < 10%` required) | `matched: false`, reason notes minimum drop threshold | PASS |
+| **TC-09** | Unit (`ruleEngine`) | Restock-only rule (`targetPrice: null`, `requireInStock: true`) | `matched: true` when item is in stock | PASS |
+| **TC-10** | Unit (`adapters`) | Schema.org `@graph` JSON-LD HTML block | Extracts title, numeric price, stock boolean, and seller | PASS |
+| **TC-11** | Unit (`adapters`) | Custom CSS selectors via `HtmlAdapter` | Extracts title, price, stock, and seller | PASS |
+| **TC-12** | Unit (`adapters`) | Page missing recognizable price markup | Throws descriptive error for worker error handling | PASS |
+| **TC-13** | Unit (`notifier`) | Discord `429` (`retry_after: 0.01`) followed by `204` | `sendWebhookWithRetry` retries once and succeeds | PASS |
+| **TC-14** | Unit (`notifier`) | Alert triggered with no Discord webhook URL set | Records `DRY_RUN` in `AlertLog` without failing | PASS |
+| **TC-15** | Unit (`notifier`) | Non-retryable HTTP `400` from Discord webhook | Records `FAILED` with `errorDetail` | PASS |
+| **TC-16** | Integration (E2E) | Watch created -> `"Refurbished"` trap (`$479.99`) -> genuine drop (`$519.99`) + HTTP `429` -> repeat poll inside 30m cooldown | Trap blocked; `429` retried and succeeded; mocked Discord webhook called once (`SENT`); repeat poll logged `SKIPPED_COOLDOWN`; CRUD, status, alerts, and health endpoints return `200` | PASS |
 
 ---
 
-## 3. Bug Tracking & Resolution Log
+## 3. Bug Tracking and Resolution Log
 
-| Bug ID | Component | Symptom Observed | Root Cause | Resolution & Verification |
+| Bug ID | Area | Symptom | Cause | Fix and Verification |
 | :--- | :--- | :--- | :--- | :--- |
-| **BUG-01** | Tooling / ESLint (`eslint.config.js`) | ESLint reported 22 `no-unused-vars` false-positive warnings on JSX components (`<WorkerHealthBar />`, `<Line />`) and Node emitted `MODULE_TYPELESS_PACKAGE_JSON`. | ESLint 9 flat config lacked `eslint-plugin-react` (`react/jsx-uses-vars`) and used `.js` instead of `.mjs`. | Installed `eslint-plugin-react`, enabled `react/jsx-uses-vars: 'error'`, and renamed config to `eslint.config.mjs`. Re-ran `npm run lint` → `0` errors, `0` warnings. |
-| **BUG-02** | Rule Engine / Cooldown Demo | Running the Demo Simulator without a live Discord webhook URL would either fail or bypass cooldown deduplication checks. | Cooldown query initially only checked `status = 'SENT'`. | Updated `notifier.isInCooldown()` to check `status IN ('SENT', 'DRY_RUN')` so dry-run demos also accurately demonstrate `SKIPPED_COOLDOWN` suppression. Verified via unit & integration tests. |
-| **BUG-03** | Mock Storefront (`mockStore.js`) | HTML rendering of titles containing `&` or `"` could break JSON-LD or HTML attribute parsing. | Unescaped product title strings injected directly into HTML attributes. | Added `escapeHtml()` helper for HTML text/attributes while keeping JSON-LD serialized cleanly via `JSON.stringify()`. |
-| **BUG-04** | Rate Limiter (`rateLimiter.js`) | Polling `http://localhost:4000/mock-store/...` or `127.0.0.1` returned HTTP `400` in environments with `http_proxy` set. | Axios routed loopback requests through the system HTTP proxy instead of connecting directly. | Added loopback hostname detection (`localhost`, `127.0.0.1`, `::1`) passing `{ proxy: false }` to Axios; integration test passes deterministically. |
+| **BUG-01** | ESLint config | ESLint raised 22 `no-unused-vars` false positives on JSX tags and Node warned about module type. | Flat config lacked `eslint-plugin-react` (`react/jsx-uses-vars`) and used `.js` instead of `.mjs`. | Added `eslint-plugin-react` and renamed config to `eslint.config.mjs`. `npm run lint` passes with `0` errors and `0` warnings. |
+| **BUG-02** | Cooldown check (`notifier.js`) | Testing without a live Discord webhook URL did not trigger cooldown suppression on repeat checks. | `isInCooldown()` only queried `status = 'SENT'`. | Updated `isInCooldown()` to check `status IN ('SENT', 'DRY_RUN')`. Verified in unit and integration tests. |
+| **BUG-03** | Mock storefront (`mockStore.js`) | Product titles containing `&` or `"` could break rendered HTML attributes. | Unescaped title strings were interpolated into HTML tags. | Added `escapeHtml()` for HTML rendering while keeping JSON-LD serialized via `JSON.stringify()`. |
+| **BUG-04** | Rate limiter (`rateLimiter.js`) | Polling `http://localhost:4000/mock-store/...` or `127.0.0.1` returned HTTP `400` when `http_proxy` was set in the environment. | Axios sent loopback requests through the system HTTP proxy instead of connecting directly. | Added loopback host detection (`localhost`, `127.0.0.1`, `::1`) to pass `proxy: false` to Axios. Integration suite passes. |
 
 ---
 
-## 4. Functional & Usability Evaluation
+## 4. Functional and Usability Evaluation
 
-- **Parser Accuracy:** Tested against Schema.org `@graph` payloads, direct JSON-LD `Product` objects, custom CSS selector markup, European decimal formats, and the live Mock Storefront HTML endpoint (`100%` pass rate across test fixtures).
-- **Resilience Under Failure:** Verified HTTP `429` recovery in both `RateLimiter` (mock store `simulate429Count=1` integration test) and `DiscordNotifier` (`sendWebhookWithRetry` unit test), plus consecutive failure tracking on watches.
-- **Usability Review:** Responsive layout tested across desktop and narrower viewports (`media (max-width: 960px)` / `600px`), with immediate status banners explaining *why* a rule matched or was rejected so users never wonder why an alert did or did not fire.
+- **Extraction accuracy:** Verified against Schema.org `@graph` JSON-LD blocks, custom CSS selector HTML, European decimal strings, and the local `/mock-store` pages (`24/24` tests passing).
+- **Failure handling:** Confirmed HTTP `429` retry recovery in both `RateLimiter` (`simulate429Count: 1` in the integration test) and `notifier.js` (`sendWebhookWithRetry` unit test), along with consecutive error counting on watches.
+- **Interface usability:** Checked across desktop (`1280x800`) and smaller responsive breakpoints (`max-width: 1080px` and `820px`), with `0` console or network errors in browser verification and toast notifications showing rule evaluation outcomes after manual checks.
