@@ -1,65 +1,72 @@
-# PriceHawk: Automated Multi-Source Price & Inventory Monitoring System
+# PriceHawk
 
-**Course:** CPSC 3720 — Software Engineering  
-**Team Members:** Abdurahman Hassan • Taha Gillani • Zain Naeem  
-**Architecture Grounding:** Sommerville *Software Engineering* (Ch. 14 Dependability & Reliability, Ch. 18 Service-Oriented / Distributed Systems)
+Price and inventory monitoring web app built for **CPSC 3720 (Software Engineering)** by Abdurahman Hassan, Taha Gillani, and Zain Naeem.
 
----
+PriceHawk polls tracked product URLs on a schedule, filters out false-positive listings (such as refurbished or out-of-stock items), tracks price history, and sends Discord webhook notifications when your rule conditions match.
 
-## Overview
+## Features
 
-PriceHawk is a full-stack, service-oriented price and inventory monitoring system. Users register product URLs with compound alert rules—target price ceilings, minimum percentage drops, negative keyword exclusions (e.g., `"Refurbished"`, `"Open Box"`), and restock triggers—and receive instant **Discord Webhook** notifications with cooldown deduplication and exponential backoff retries.
+- Product watch management (add, edit, pause, resume, delete, and manual price checks)
+- Price history charts with target price threshold overlays (Chart.js)
+- Compound alert rules combining target price caps, minimum discount percentages, stock status, and excluded keywords
+- Modular scraping adapters for Schema.org JSON-LD, custom CSS selectors (Cheerio), and a built-in test storefront
+- Per-domain rate limiting with jitter, HTTP 429 exponential backoff, and per-watch alert cooldowns
+- Discord webhook embeds with one-click alert testing and an audit log
 
-### Key Capabilities
-- **Modular Site Adapters:** Supports Schema.org `application/ld+json` extraction, configurable CSS-selector HTML parsing (`cheerio`), and a built-in **Mock Storefront** for deterministic testing and live demonstrations.
-- **Compound Rule Evaluation Engine:** Evaluates stock availability, excluded keywords, target price cap, and percentage drop thresholds with human-readable evaluation reasons.
-- **Fault-Tolerant Polling Worker:** `node-cron` background worker enforcing per-domain rate limits, randomized polling jitter, HTTP `429` `Retry-After` handling, and exponential backoff.
-- **Discord Webhook Dispatcher:** Sends rich Discord embed alerts, enforces per-watch cooldown windows to eliminate duplicate spam, and provides a one-click **Test Webhook** action plus dry-run logging when no live webhook URL is configured.
-- **Interactive Dashboard:** React 19 + Vite UI featuring watch CRUD, a visual Rule Builder, Chart.js historical price charts, worker health telemetry, alert logs, and an integrated Demo Simulator.
+## Tech Stack
 
----
+- **Frontend:** React 19, Vite, Chart.js
+- **Backend:** Node.js, Express, Axios, Cheerio, node-cron
+- **Database:** SQLite with Prisma ORM
+- **Testing & Linting:** Jest, Supertest, ESLint
 
-## Quick Start
+## Getting Started
 
-### 1. Install Dependencies
+1. Install dependencies from the repository root:
+
 ```bash
 npm install
 ```
 
-### 2. Initialize Database & Seed Sample Data
+2. Create the SQLite database and seed sample products:
+
 ```bash
 npm run prisma:push
 npm run seed
 ```
 
-### 3. Configure Environment (Optional)
-Create `backend/.env` (optional — sensible defaults work out of the box):
+3. Optional: create `backend/.env` if you want a default Discord webhook or custom port:
+
 ```env
 PORT=4000
 DATABASE_URL="file:./dev.db"
 POLL_CRON="*/1 * * * *"
-DISCORD_WEBHOOK_URL=""
+DISCORD_WEBHOOK_URL="https://discord.com/api/webhooks/..."
 ```
 
-### 4. Run Development Servers (API + Worker + Frontend)
+4. Start the backend API, cron worker, and Vite dev server:
+
 ```bash
 npm run dev
 ```
-- **Dashboard:** http://localhost:5173
-- **Express API:** http://localhost:4000/api/health
-- **Mock Storefront:** http://localhost:4000/mock-store/products/gpu-rtx-4070
 
-### 5. Run Tests & Linter
+- Dashboard: http://localhost:5173
+- API health check: http://localhost:4000/api/health
+- Test storefront product page: http://localhost:4000/mock-store/products/gpu-rtx-4070
+
+## Testing & Linting
+
 ```bash
 npm test
 npm run lint
 npm run build
 ```
 
----
+## Repository Layout
 
-## Project Structure
-
-- `docs/` — CPSC 3720 Design Documentation, UI Mockups, Testing & Evaluation Report, Final Report, Presentation Guide
-- `backend/` — Express REST API, Prisma ORM (SQLite), Cheerio/JSON-LD adapters, Rule Engine, Discord Notifier, `node-cron` Worker, Jest + Supertest suite
-- `frontend/` — React 19 + Vite + Chart.js monitoring dashboard
+```text
+PriceHawk/
+├── backend/       Express API, Prisma schema, adapters, rule engine, worker, Jest tests
+├── frontend/      React 19 + Vite dashboard (Tracked Products, Alert History, Test Storefront)
+└── docs/          Design documentation, mockups, test report, final report, presentation script
+```
